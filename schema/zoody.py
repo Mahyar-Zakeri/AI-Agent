@@ -1,8 +1,9 @@
-# schemas.py
-from pydantic import BaseModel
-from uuid import UUID
-from typing import Optional
 from datetime import datetime
+from typing import Optional
+from uuid import UUID
+
+from pydantic import BaseModel
+
 
 # Base schema for Account
 class AccountBase(BaseModel):
@@ -12,15 +13,18 @@ class AccountBase(BaseModel):
     owner: str
     business_id: UUID
 
+
 # Schema for creating an account
 class AccountCreate(AccountBase):
     pass
+
 
 # Schema for updating an account
 class AccountUpdate(AccountBase):
     name: Optional[str] = None
     enabled: Optional[bool] = None
     description: Optional[str] = None
+
 
 # Schema for account output (when fetching data)
 class AccountOut(AccountBase):
@@ -37,16 +41,18 @@ class BusinessBase(BaseModel):
     name: str
     description: Optional[str] = None
 
+
 # Schema for creating a business
 class BusinessCreate(BusinessBase):
-    token: str  # Token for the business
+    pass
+
 
 # Schema for updating a business
 class BusinessUpdate(BusinessBase):
     name: Optional[str] = None
     description: Optional[str] = None
 
-# Schema for business output (when fetching data)
+
 class BusinessOut(BusinessBase):
     id: UUID
     token: str
@@ -63,14 +69,17 @@ class DocumentBase(BaseModel):
     content: str
     account_id: UUID
 
+
 # Schema for creating a document
 class DocumentCreate(DocumentBase):
     pass
+
 
 # Schema for updating a document
 class DocumentUpdate(DocumentBase):
     name: Optional[str] = None
     content: Optional[str] = None
+
 
 # Schema for document output (when fetching data)
 class DocumentOut(DocumentBase):
@@ -92,9 +101,11 @@ class MessageBase(BaseModel):
     checked: bool = False
     sender: str
 
+
 # Schema for creating a message
 class MessageCreate(MessageBase):
     pass
+
 
 # Schema for updating a message
 class MessageUpdate(MessageBase):
@@ -102,6 +113,7 @@ class MessageUpdate(MessageBase):
     answer: Optional[str] = None
     answered: Optional[bool] = None
     checked: Optional[bool] = None
+
 
 # Schema for message output (when fetching data)
 class MessageOut(MessageBase):
