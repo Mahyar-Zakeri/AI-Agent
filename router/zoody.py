@@ -5,19 +5,19 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
-from crud.zoody import create_business, get_business, get_all_businesses, update_business, delete_business
+from crud.zoody import create_business, get_business, get_all_businesses, update_business
 from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
-from crud.zoody import create_message, get_message, get_all_messages, update_message, delete_message
+from crud.zoody import create_message
 from database.postgres import get_db
 from schema.zoody import AccountCreate, AccountUpdate, AccountOut
 from schema.zoody import BusinessCreate, BusinessUpdate, BusinessOut
 from schema.zoody import DocumentCreate, DocumentUpdate, DocumentOut
-from schema.zoody import MessageCreate, MessageUpdate, MessageOut
+from schema.zoody import MessageCreate, MessageOut
 
 router = APIRouter()
 
 
-@router.post("create-account/", response_model=AccountOut)
+@router.post("create-account/", response_model=AccountOut, tags=["accounts"])
 def create_new_account(account: AccountCreate, db: Session = Depends(get_db)):
     return create_account(db, account)
 
@@ -117,4 +117,3 @@ def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
 @router.post("send-message/", response_model=MessageOut)
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     return create_message(db, message)
-
