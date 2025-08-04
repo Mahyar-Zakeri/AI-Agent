@@ -9,6 +9,8 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@postgres/ai
     depends_on:
       - postgres
+    profiles:
+      - main
 
   postgres:
     image: postgres:15-alpine
@@ -20,6 +22,25 @@ services:
       - POSTGRES_DB=ai
     ports:
       - "5432:5432"
+    profiles:
+      - main
+
+  qdrant:
+    image: qdrant/qdrant
+    volumes:
+      - qdrant_data:/qdrant/storage:z
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=ai
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    profiles:
+      - qdrant
+
+
 
 volumes:
   postgres_data:
+  qdrant_data:
