@@ -1,27 +1,29 @@
-from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime
-from sqlalchemy.orm import relationship
-from sqlalchemy.dialects.postgresql import UUID
+import secrets
 from datetime import datetime
-import uuid
-from database import Base
 
-# Base model for shared fields
+from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime
+from sqlalchemy.dialects.postgresql import INTEGER
+from sqlalchemy.orm import relationship
+
+from database.postgres import Base
+
+
 class BaseModel:
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4, index=True)
+    id = Column(INTEGER, primary_key=True, autoincrement=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
-# Business model
+
 class Business(Base, BaseModel):
     __tablename__ = "businesses"
 
     name = Column(String, nullable=False)
     description = Column(String)
-    token = Column(String, unique=True, nullable=False)
+    token = Column(String, unique=True, nullable=False, default=lambda: secrets.token_urlsafe(32))
 
     accounts = relationship("Account", back_populates="business")
 
-# Account model
+
 class Account(Base, BaseModel):
     __tablename__ = "accounts"
 
@@ -29,30 +31,30 @@ class Account(Base, BaseModel):
     enabled = Column(Boolean, default=True)
     description = Column(String)
     owner = Column(String, nullable=False)
-    business_id = Column(UUID(as_uuid=True), ForeignKey("businesses.id"))
+    business_id = Column(INTEGER, ForeignKey("businesses.id"))
 
     business = relationship("Business", back_populates="accounts")
     documents = relationship("Document", back_populates="account")
     messages = relationship("Message", back_populates="account")
 
-# Document model
+
 class Document(Base, BaseModel):
     __tablename__ = "documents"
 
     name = Column(String, nullable=False)
     content = Column(String, nullable=False)
-    account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id"))
+    account_id = Column(INTEGER, ForeignKey("accounts.id"))
 
     account = relationship("Account", back_populates="documents")
 
-# Message model
+
 class Message(Base, BaseModel):
     __tablename__ = "messages"
 
-    account_id = Column(UUID(as_uuid=True), ForeignKey("accounts.id"))
+    account_id = Column(INTEGER, ForeignKey("accounts.id"))
     question = Column(String, nullable=False)
     answer = Column(String)
-    related_documents_id = Column(UUID(as_uuid=True), ForeignKey("documents.id"))
+    related_documents_id = Column(INTEGER, ForeignKey("documents.id"))
     answered = Column(Boolean, default=False)
     checked = Column(Boolean, default=False)
     sender = Column(String)
