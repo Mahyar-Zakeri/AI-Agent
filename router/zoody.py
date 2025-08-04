@@ -58,7 +58,7 @@ def create_new_business(business: BusinessCreate, db: Session = Depends(get_db))
 
 
 # Get business by ID
-@router.get("/{business_id}", response_model=BusinessOut)
+@router.get("get-business/{business_id}", response_model=BusinessOut)
 def read_business(business_id: UUID, db: Session = Depends(get_db)):
     db_business = get_business(db, business_id)
     if db_business is None:
@@ -67,13 +67,12 @@ def read_business(business_id: UUID, db: Session = Depends(get_db)):
 
 
 # Get all businesses
-@router.get("/", response_model=List[BusinessOut])
+@router.get("get-all-businesses/", response_model=List[BusinessOut])
 def read_all_businesses(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return get_all_businesses(db, skip=skip, limit=limit)
 
 
-# Update a business
-@router.put("/{business_id}", response_model=BusinessOut)
+@router.put("update-business/{business_id}", response_model=BusinessOut)
 def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Session = Depends(get_db)):
     db_business = update_business(db, business_id, business)
     if db_business is None:
@@ -81,22 +80,12 @@ def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Se
     return db_business
 
 
-# Delete a business
-@router.delete("/{business_id}", response_model=BusinessOut)
-def delete_existing_business(business_id: UUID, db: Session = Depends(get_db)):
-    db_business = delete_business(db, business_id)
-    if db_business is None:
-        raise HTTPException(status_code=404, detail="Business not found")
-    return db_business
-
-
-@router.post("/", response_model=DocumentOut)
+@router.post("create-document/", response_model=DocumentOut)
 def create_new_document(document: DocumentCreate, db: Session = Depends(get_db)):
     return create_document(db, document)
 
 
-# Get document by ID
-@router.get("/{document_id}", response_model=DocumentOut)
+@router.get("get-document/{document_id}", response_model=DocumentOut)
 def read_document(document_id: UUID, db: Session = Depends(get_db)):
     db_document = get_document(db, document_id)
     if db_document is None:
@@ -104,14 +93,12 @@ def read_document(document_id: UUID, db: Session = Depends(get_db)):
     return db_document
 
 
-# Get all documents
-@router.get("/", response_model=List[DocumentOut])
+@router.get("get-all-documents/", response_model=List[DocumentOut])
 def read_all_documents(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return get_all_documents(db, skip=skip, limit=limit)
 
 
-# Update a document
-@router.put("/{document_id}", response_model=DocumentOut)
+@router.put("update-document/{document_id}", response_model=DocumentOut)
 def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Session = Depends(get_db)):
     db_document = update_document(db, document_id, document)
     if db_document is None:
@@ -119,8 +106,7 @@ def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Se
     return db_document
 
 
-# Delete a document
-@router.delete("/{document_id}", response_model=DocumentOut)
+@router.delete("delete-document/{document_id}", response_model=DocumentOut)
 def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
     db_document = delete_document(db, document_id)
     if db_document is None:
@@ -128,39 +114,7 @@ def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
     return db_document
 
 
-@router.post("/", response_model=MessageOut)
+@router.post("send-message/", response_model=MessageOut)
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     return create_message(db, message)
 
-
-# Get message by ID
-@router.get("/{message_id}", response_model=MessageOut)
-def read_message(message_id: UUID, db: Session = Depends(get_db)):
-    db_message = get_message(db, message_id)
-    if db_message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return db_message
-
-
-# Get all messages
-@router.get("/", response_model=List[MessageOut])
-def read_all_messages(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return get_all_messages(db, skip=skip, limit=limit)
-
-
-# Update a message
-@router.put("/{message_id}", response_model=MessageOut)
-def update_existing_message(message_id: UUID, message: MessageUpdate, db: Session = Depends(get_db)):
-    db_message = update_message(db, message_id, message)
-    if db_message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return db_message
-
-
-# Delete a message
-@router.delete("/{message_id}", response_model=MessageOut)
-def delete_existing_message(message_id: UUID, db: Session = Depends(get_db)):
-    db_message = delete_message(db, message_id)
-    if db_message is None:
-        raise HTTPException(status_code=404, detail="Message not found")
-    return db_message
