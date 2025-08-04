@@ -1,66 +1,113 @@
 # schemas.py
 from pydantic import BaseModel
+from uuid import UUID
 from typing import Optional
+from datetime import datetime
 
-# --- Item Schemas ---
-
-class ItemBase(BaseModel):
-    """
-    Base Pydantic model for an Item.
-    Contains shared attributes.
-    """
-    title: str
+# Base schema for Account
+class AccountBase(BaseModel):
+    name: str
+    enabled: bool = True
     description: Optional[str] = None
+    owner: str
+    business_id: UUID
 
-class ItemCreate(ItemBase):
-    """
-    Pydantic model for creating a new Item.
-    Inherits from ItemBase.
-    """
+# Schema for creating an account
+class AccountCreate(AccountBase):
     pass
 
-class Item(ItemBase):
-    """
-    Pydantic model for reading/returning an Item.
-    Includes attributes that are present when reading data from the database.
-    """
-    id: int
-    owner_id: int
+# Schema for updating an account
+class AccountUpdate(AccountBase):
+    name: Optional[str] = None
+    enabled: Optional[bool] = None
+    description: Optional[str] = None
+
+# Schema for account output (when fetching data)
+class AccountOut(AccountBase):
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
 
     class Config:
-        """
-        Pydantic configuration to allow ORM mode.
-        This lets Pydantic models be created from SQLAlchemy models.
-        """
-        from_attributes = True
+        orm_mode = True  # Allows Pydantic to work with SQLAlchemy models
 
-# --- User Schemas ---
 
-class UserBase(BaseModel):
-    """
-    Base Pydantic model for a User.
-    Contains the email, which is common to all user-related schemas.
-    """
-    email: str
+# Base schema for Business
+class BusinessBase(BaseModel):
+    name: str
+    description: Optional[str] = None
 
-class UserCreate(UserBase):
-    """
-    Pydantic model for creating a new User.
-    Includes the password field.
-    """
-    password: str
+# Schema for creating a business
+class BusinessCreate(BusinessBase):
+    token: str  # Token for the business
 
-class User(UserBase):
-    """
-    Pydantic model for reading/returning a User.
-    Includes fields that are safe to expose in an API response.
-    """
-    id: int
-    is_active: bool
-    items: list[Item] = [] # A list of items owned by the user
+# Schema for updating a business
+class BusinessUpdate(BusinessBase):
+    name: Optional[str] = None
+    description: Optional[str] = None
+
+# Schema for business output (when fetching data)
+class BusinessOut(BusinessBase):
+    id: UUID
+    token: str
+    created_at: datetime
+    updated_at: datetime
 
     class Config:
-        """
-        Pydantic configuration to allow ORM mode.
-        """
-        from_attributes = True
+        orm_mode = True
+
+
+# Base schema for Document
+class DocumentBase(BaseModel):
+    name: str
+    content: str
+    account_id: UUID
+
+# Schema for creating a document
+class DocumentCreate(DocumentBase):
+    pass
+
+# Schema for updating a document
+class DocumentUpdate(DocumentBase):
+    name: Optional[str] = None
+    content: Optional[str] = None
+
+# Schema for document output (when fetching data)
+class DocumentOut(DocumentBase):
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        orm_mode = True
+
+
+# Base schema for Message
+class MessageBase(BaseModel):
+    account_id: UUID
+    question: str
+    answer: Optional[str] = None
+    related_documents_id: Optional[UUID] = None
+    answered: bool = False
+    checked: bool = False
+    sender: str
+
+# Schema for creating a message
+class MessageCreate(MessageBase):
+    pass
+
+# Schema for updating a message
+class MessageUpdate(MessageBase):
+    question: Optional[str] = None
+    answer: Optional[str] = None
+    answered: Optional[bool] = None
+    checked: Optional[bool] = None
+
+# Schema for message output (when fetching data)
+class MessageOut(MessageBase):
+    id: UUID
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        orm_mode = True
