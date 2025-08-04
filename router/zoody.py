@@ -17,13 +17,13 @@ from schema.zoody import MessageCreate, MessageOut
 router = APIRouter()
 
 
-@router.post("create-account/", response_model=AccountOut, tags=["accounts"])
+@router.post("/create-account/", response_model=AccountOut, tags=["accounts"])
 def create_new_account(account: AccountCreate, db: Session = Depends(get_db)):
     return create_account(db, account)
 
 
 # Get account by ID
-@router.get("get-account/{account_id}", response_model=AccountOut)
+@router.get("/get-account/{account_id}", response_model=AccountOut, tags=["accounts"])
 def read_account(account_id: UUID, db: Session = Depends(get_db)):
     db_account = get_account(db, account_id)
     if db_account is None:
@@ -31,12 +31,12 @@ def read_account(account_id: UUID, db: Session = Depends(get_db)):
     return db_account
 
 
-@router.get("get-all-accounts/", response_model=List[AccountOut])
+@router.get("/get-all-accounts/", response_model=List[AccountOut], tags=["accounts"])
 def read_all_accounts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return get_all_accounts(db, skip=skip, limit=limit)
 
 
-@router.put("update-account/{account_id}", response_model=AccountOut)
+@router.put("/update-account/{account_id}", response_model=AccountOut, tags=["accounts"])
 def update_existing_account(account_id: UUID, account: AccountUpdate, db: Session = Depends(get_db)):
     db_account = update_account(db, account_id, account)
     if db_account is None:
@@ -44,7 +44,7 @@ def update_existing_account(account_id: UUID, account: AccountUpdate, db: Sessio
     return db_account
 
 
-@router.delete("delete-account/{account_id}", response_model=AccountOut)
+@router.delete("/delete-account/{account_id}", response_model=AccountOut, tags=["accounts"])
 def delete_existing_account(account_id: UUID, db: Session = Depends(get_db)):
     db_account = delete_account(db, account_id)
     if db_account is None:
@@ -52,13 +52,12 @@ def delete_existing_account(account_id: UUID, db: Session = Depends(get_db)):
     return db_account
 
 
-@router.post("create-business/", response_model=BusinessOut)
+@router.post("/create-business/", response_model=BusinessOut, tags=["business"])
 def create_new_business(business: BusinessCreate, db: Session = Depends(get_db)):
     return create_business(db, business)
 
 
-# Get business by ID
-@router.get("get-business/{business_id}", response_model=BusinessOut)
+@router.get("/get-business/{business_id}", response_model=BusinessOut, tags=["business"])
 def read_business(business_id: UUID, db: Session = Depends(get_db)):
     db_business = get_business(db, business_id)
     if db_business is None:
@@ -66,13 +65,12 @@ def read_business(business_id: UUID, db: Session = Depends(get_db)):
     return db_business
 
 
-# Get all businesses
-@router.get("get-all-businesses/", response_model=List[BusinessOut])
+@router.get("/get-all-businesses/", response_model=List[BusinessOut], tags=["business"])
 def read_all_businesses(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return get_all_businesses(db, skip=skip, limit=limit)
 
 
-@router.put("update-business/{business_id}", response_model=BusinessOut)
+@router.put("/update-business/{business_id}", response_model=BusinessOut, tags=["business"])
 def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Session = Depends(get_db)):
     db_business = update_business(db, business_id, business)
     if db_business is None:
@@ -80,12 +78,12 @@ def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Se
     return db_business
 
 
-@router.post("create-document/", response_model=DocumentOut)
+@router.post("/create-document/", response_model=DocumentOut, tags=["document"])
 def create_new_document(document: DocumentCreate, db: Session = Depends(get_db)):
     return create_document(db, document)
 
 
-@router.get("get-document/{document_id}", response_model=DocumentOut)
+@router.get("/get-document/{document_id}", response_model=DocumentOut, tags=["document"])
 def read_document(document_id: UUID, db: Session = Depends(get_db)):
     db_document = get_document(db, document_id)
     if db_document is None:
@@ -93,12 +91,12 @@ def read_document(document_id: UUID, db: Session = Depends(get_db)):
     return db_document
 
 
-@router.get("get-all-documents/", response_model=List[DocumentOut])
+@router.get("/get-all-documents/", response_model=List[DocumentOut], tags=["document"])
 def read_all_documents(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     return get_all_documents(db, skip=skip, limit=limit)
 
 
-@router.put("update-document/{document_id}", response_model=DocumentOut)
+@router.put("/update-document/{document_id}", response_model=DocumentOut, tags=["document"])
 def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Session = Depends(get_db)):
     db_document = update_document(db, document_id, document)
     if db_document is None:
@@ -106,7 +104,7 @@ def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Se
     return db_document
 
 
-@router.delete("delete-document/{document_id}", response_model=DocumentOut)
+@router.delete("/delete-document/{document_id}", response_model=DocumentOut, tags=["document"])
 def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
     db_document = delete_document(db, document_id)
     if db_document is None:
@@ -114,6 +112,6 @@ def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
     return db_document
 
 
-@router.post("send-message/", response_model=MessageOut)
+@router.post("/send-message/", response_model=MessageOut, tags=["message"])
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     return create_message(db, message)
