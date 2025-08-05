@@ -1,11 +1,9 @@
 from typing import List
 from uuid import UUID
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
-from crud.zoody import create_business, get_business, get_all_businesses, update_business
+from crud.zoody import create_business, update_business
 from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
 from crud.zoody import create_message
 from database.postgres import get_db
@@ -22,12 +20,11 @@ def create_new_account(account: AccountCreate, db: Session = Depends(get_db)):
     return create_account(db, account)
 
 
-# Get account by ID
 @router.get("/get-account/{account_id}", response_model=AccountOut, tags=["accounts"])
 def read_account(account_id: UUID, db: Session = Depends(get_db)):
     db_account = get_account(db, account_id)
-    if db_account is None:
-        raise HTTPException(status_code=404, detail="Account not found")
+    if db_account is None or db_account.enabled == False:
+        raise HTTPException(status_code=404, detail="Account not found or is disabled")
     return db_account
 
 
@@ -55,19 +52,6 @@ def delete_existing_account(account_id: UUID, db: Session = Depends(get_db)):
 @router.post("/create-business/", response_model=BusinessOut, tags=["business"])
 def create_new_business(business: BusinessCreate, db: Session = Depends(get_db)):
     return create_business(db, business)
-
-
-@router.get("/get-business/{business_id}", response_model=BusinessOut, tags=["business"])
-def read_business(business_id: UUID, db: Session = Depends(get_db)):
-    db_business = get_business(db, business_id)
-    if db_business is None:
-        raise HTTPException(status_code=404, detail="Business not found")
-    return db_business
-
-
-@router.get("/get-all-businesses/", response_model=List[BusinessOut], tags=["business"])
-def read_all_businesses(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    return get_all_businesses(db, skip=skip, limit=limit)
 
 
 @router.put("/update-business/{business_id}", response_model=BusinessOut, tags=["business"])
