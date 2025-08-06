@@ -5,3 +5,4 @@ psycopg2-binary
 passlib[bcrypt]
 python-dotenv
 qdrant-client
+openai==1.98.0

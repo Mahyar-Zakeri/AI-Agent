@@ -20,8 +20,8 @@ if config.config_file_name is not None:
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 # Import your models' Base
-from models import Base
-from database import SQLALCHEMY_DATABASE_URL
+from model.zoody import Base
+from database.postgres import SQLALCHEMY_DATABASE_URL
 
 # The target_metadata is used for 'autogenerate' support
 target_metadata = Base.metadata
