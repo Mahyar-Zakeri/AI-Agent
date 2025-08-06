@@ -1,7 +1,5 @@
-# main.py
 from fastapi import FastAPI
-from .database import engine, Base
-from .routers import users, items
+from router.zoody import router as zoody_router
 
 app = FastAPI(
     title="FastAPI Project",
@@ -9,14 +7,9 @@ app = FastAPI(
     version="0.2.0",
 )
 
-# Include the routers
-app.include_router(users.router)
-app.include_router(items.router)
+app.include_router(zoody_router)
 
 
 @app.get("/", tags=["Root"])
 def read_root():
-    """
-    Root endpoint to welcome users.
-    """
     return {"message": "Welcome to the FastAPI Project!"}

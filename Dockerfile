@@ -18,4 +18,4 @@ COPY . /app
 # Uvicorn is an ASGI server, which is needed to run FastAPI
 # --host 0.0.0.0 makes the server accessible from outside the container
 # --port 80 is the standard HTTP port
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "80"]
+CMD ["uvicorn", "app.zoody:app", "--host", "0.0.0.0", "--port", "80"]

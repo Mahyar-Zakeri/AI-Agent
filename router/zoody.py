@@ -1,58 +1,101 @@
-# routers/users.py
+from typing import List
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from .. import crud, models, schemas, database
+from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
+from crud.zoody import create_business, update_business
+from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
+from crud.zoody import create_message
+from database.postgres import get_db
+from schema.zoody import AccountCreate, AccountUpdate, AccountOut
+from schema.zoody import BusinessCreate, BusinessUpdate, BusinessOut
+from schema.zoody import DocumentCreate, DocumentUpdate, DocumentOut
+from schema.zoody import MessageCreate, MessageOut
 
-router = APIRouter(
-    prefix="/users",
-    tags=["Users"],
-    responses={404: {"description": "Not found"}},
-)
+router = APIRouter()
 
-# Dependency to get the database session
-def get_db():
-    db = database.SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
 
-@router.post("/", response_model=schemas.User)
-def create_user(user: schemas.UserCreate, db: Session = Depends(get_db)):
-    """
-    Create a new user.
-    """
-    db_user = crud.get_user_by_email(db, email=user.email)
-    if db_user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    return crud.create_user(db=db, user=user)
+@router.post("/create-account/", response_model=AccountOut, tags=["accounts"])
+def create_new_account(account: AccountCreate, db: Session = Depends(get_db)):
+    return create_account(db, account)
 
-@router.get("/", response_model=list[schemas.User])
-def read_users(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
-    """
-    Retrieve all users with pagination.
-    """
-    users = crud.get_users(db, skip=skip, limit=limit)
-    return users
 
-@router.get("/{user_id}", response_model=schemas.User)
-def read_user(user_id: int, db: Session = Depends(get_db)):
-    """
-    Retrieve a single user by their ID.
-    """
-    db_user = crud.get_user(db, user_id=user_id)
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return db_user
+@router.get("/get-account/{account_id}", response_model=AccountOut, tags=["accounts"])
+def read_account(account_id: UUID, db: Session = Depends(get_db)):
+    db_account = get_account(db, account_id)
+    if db_account is None or db_account.enabled == False:
+        raise HTTPException(status_code=404, detail="Account not found or is disabled")
+    return db_account
 
-@router.post("/{user_id}/items/", response_model=schemas.Item)
-def create_item_for_user(
-    user_id: int, item: schemas.ItemCreate, db: Session = Depends(get_db)
-):
-    """
-    Create an item for a specific user.
-    """
-    db_user = crud.get_user(db, user_id=user_id)
-    if db_user is None:
-        raise HTTPException(status_code=404, detail="User not found")
-    return crud.create_user_item(db=db, item=item, user_id=user_id)
+
+@router.get("/get-all-accounts/", response_model=List[AccountOut], tags=["accounts"])
+def read_all_accounts(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    return get_all_accounts(db, skip=skip, limit=limit)
+
+
+@router.put("/update-account/{account_id}", response_model=AccountOut, tags=["accounts"])
+def update_existing_account(account_id: UUID, account: AccountUpdate, db: Session = Depends(get_db)):
+    db_account = update_account(db, account_id, account)
+    if db_account is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return db_account
+
+
+@router.delete("/delete-account/{account_id}", response_model=AccountOut, tags=["accounts"])
+def delete_existing_account(account_id: UUID, db: Session = Depends(get_db)):
+    db_account = delete_account(db, account_id)
+    if db_account is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return db_account
+
+
+@router.post("/create-business/", response_model=BusinessOut, tags=["business"])
+def create_new_business(business: BusinessCreate, db: Session = Depends(get_db)):
+    return create_business(db, business)
+
+
+@router.put("/update-business/{business_id}", response_model=BusinessOut, tags=["business"])
+def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Session = Depends(get_db)):
+    db_business = update_business(db, business_id, business)
+    if db_business is None:
+        raise HTTPException(status_code=404, detail="Business not found")
+    return db_business
+
+
+@router.post("/create-document/", response_model=DocumentOut, tags=["document"])
+def create_new_document(document: DocumentCreate, db: Session = Depends(get_db)):
+    return create_document(db, document)
+
+
+@router.get("/get-document/{document_id}", response_model=DocumentOut, tags=["document"])
+def read_document(document_id: UUID, db: Session = Depends(get_db)):
+    db_document = get_document(db, document_id)
+    if db_document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return db_document
+
+
+@router.get("/get-all-documents/", response_model=List[DocumentOut], tags=["document"])
+def read_all_documents(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+    return get_all_documents(db, skip=skip, limit=limit)
+
+
+@router.put("/update-document/{document_id}", response_model=DocumentOut, tags=["document"])
+def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Session = Depends(get_db)):
+    db_document = update_document(db, document_id, document)
+    if db_document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return db_document
+
+
+@router.delete("/delete-document/{document_id}", response_model=DocumentOut, tags=["document"])
+def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
+    db_document = delete_document(db, document_id)
+    if db_document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return db_document
+
+
+@router.post("/send-message/", response_model=MessageOut, tags=["message"])
+def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
+    return create_message(db, message)
