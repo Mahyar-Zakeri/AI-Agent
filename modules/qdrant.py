@@ -45,12 +45,12 @@ class ZoodyQdrantClient:
         else:
             logger.info(f"⚠️ Collection '{self.collection_name}' already exists.")
 
-    def add_points(self, vectors: List[List[float]], account_ids: List[int]):
+    def add_points(self, vectors: List[List[float]], account_id: int):
         points = [
             PointStruct(
                 id=str(uuid.uuid4()),
                 vector=vector,
-                payload={"account_id": account_ids[i]}
+                payload={"account_id": account_id}
             )
             for i, vector in enumerate(vectors)
         ]

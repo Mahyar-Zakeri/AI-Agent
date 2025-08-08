@@ -1,6 +1,7 @@
 from typing import List
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
+
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
 from crud.zoody import create_business, update_business
 from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
@@ -10,6 +11,7 @@ from schema.zoody import AccountCreate, AccountUpdate, AccountOut
 from schema.zoody import BusinessCreate, BusinessUpdate, BusinessOut
 from schema.zoody import DocumentCreate, DocumentUpdate, DocumentOut
 from schema.zoody import MessageCreate, MessageOut
+from modules import chatai
 
 router = APIRouter()
 
@@ -63,7 +65,9 @@ def update_existing_business(business_id: int, business: BusinessUpdate, db: Ses
 
 @router.post("/create-document/", response_model=DocumentOut, tags=["document"])
 def create_new_document(document: DocumentCreate, db: Session = Depends(get_db)):
-    return create_document(db, document)
+    document = create_document(db, document)
+    chatai.on_document_added(db, document)
+    return document
 
 
 @router.get("/get-document/{document_id}", response_model=DocumentOut, tags=["document"])
@@ -97,4 +101,6 @@ def delete_existing_document(document_id: int, db: Session = Depends(get_db)):
 
 @router.post("/send-message/", response_model=MessageOut, tags=["message"])
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
-    return create_message(db, message)
+    message = create_message(db, message)
+    result = chatai.on_message_submitted(db, message.id)
+    return Response(status_code=201, content=result)

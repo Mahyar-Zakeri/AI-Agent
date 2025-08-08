@@ -1,8 +1,12 @@
+import logging
+
 from sqlalchemy.orm import Session
 
-from model.zoody import Message, Document
-from qdrant import ZoodyQdrantClient
-from rag import Rag
+from model.zoody import Document
+from .qdrant import ZoodyQdrantClient
+from .rag import Rag
+
+logger = logging.getLogger(__name__)
 
 
 class ChatBot:
@@ -10,10 +14,7 @@ class ChatBot:
         self.vector_db = ZoodyQdrantClient()
         self.rag = Rag()
 
-    def on_message_submitted(self, db: Session, message_id: int):
-        message = db.query(Message).filter(Message.id == message_id).first()
-        if not message:
-            raise ValueError("Message not found.")
+    def on_message_submitted(self, db: Session, message):
         question_embed = self.rag.single_embed(message.question)
         if not question_embed:
             raise ValueError("Embedding failed.")
@@ -52,17 +53,13 @@ class ChatBot:
 
         return answer
 
-    def on_document_added(self, db: Session, document_id: int):
-        doc = db.query(Document).filter(Document.id == document_id).first()
-        if not doc:
-            raise ValueError("Document not found.")
-
+    def on_document_added(self, doc):
         chunks = self.chunk_text(doc.content)
         embeds = self.rag.multi_embed(chunks)
         if not embeds:
             raise ValueError("Embedding failed.")
 
-        self.vector_db.add_points(vectors=embeds, account_ids=[doc.account_id] * len(chunks))
+        self.vector_db.add_points(vectors=embeds, account_id=doc.account_id)
         logger.info(f"✅ Document '{doc.name}' embedded and indexed with {len(chunks)} chunks.")
 
     @staticmethod
@@ -83,4 +80,4 @@ class ChatBot:
         return chunks
 
 
-chatbot = ChatBot()
+chatai = ChatBot()
