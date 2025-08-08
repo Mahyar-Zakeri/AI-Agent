@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Optional
-from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -10,21 +9,20 @@ class AccountBase(BaseModel):
     enabled: bool = True
     description: Optional[str] = None
     owner: str
-    business_id: UUID
+    business_id: int
 
 
 class AccountCreate(AccountBase):
     pass
 
 
-class AccountUpdate(AccountBase):
-    name: Optional[str] = None
+class AccountUpdate(BaseModel):
     enabled: Optional[bool] = None
     description: Optional[str] = None
 
 
 class AccountOut(AccountBase):
-    id: UUID
+    id: int
     created_at: datetime
     updated_at: datetime
 
@@ -47,7 +45,7 @@ class BusinessUpdate(BusinessBase):
 
 
 class BusinessOut(BusinessBase):
-    id: UUID
+    id: int
     token: str
     created_at: datetime
     updated_at: datetime
@@ -59,7 +57,7 @@ class BusinessOut(BusinessBase):
 class DocumentBase(BaseModel):
     name: str
     content: str
-    account_id: UUID
+    account_id: int
 
 
 class DocumentCreate(DocumentBase):
@@ -72,7 +70,7 @@ class DocumentUpdate(DocumentBase):
 
 
 class DocumentOut(DocumentBase):
-    id: UUID
+    id: int
     created_at: datetime
     updated_at: datetime
 
@@ -81,10 +79,10 @@ class DocumentOut(DocumentBase):
 
 
 class MessageBase(BaseModel):
-    account_id: UUID
+    account_id: int
     question: str
     answer: Optional[str] = None
-    related_documents_id: Optional[UUID] = None
+    related_documents_id: Optional[int] = None
     answered: bool = False
     checked: bool = False
     sender: str
@@ -102,7 +100,7 @@ class MessageUpdate(MessageBase):
 
 
 class MessageOut(MessageBase):
-    id: UUID
+    id: int
     created_at: datetime
     updated_at: datetime
 
