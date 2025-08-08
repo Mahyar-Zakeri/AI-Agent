@@ -24,11 +24,11 @@ class Rag:
 
     def __get_llm_client__(self):
         try:
-            self.open_ai_client.models.list()
+            self.aval_ai_client.models.list()
             return self.open_ai_client
         except Exception as e:
             logger.error(e)
-            self.aval_ai_client.models.list()
+            self.open_ai_client.models.list()
         return self.aval_ai_client
 
     def single_embed(self, text):
