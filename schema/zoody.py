@@ -81,10 +81,6 @@ class DocumentOut(DocumentBase):
 class MessageBase(BaseModel):
     account_id: int
     question: str
-    answer: Optional[str] = None
-    related_documents_id: Optional[int] = None
-    answered: bool = False
-    checked: bool = False
     sender: str
 
 
