@@ -1,5 +1,4 @@
 from typing import List
-from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
@@ -21,7 +20,7 @@ def create_new_account(account: AccountCreate, db: Session = Depends(get_db)):
 
 
 @router.get("/get-account/{account_id}", response_model=AccountOut, tags=["accounts"])
-def read_account(account_id: UUID, db: Session = Depends(get_db)):
+def read_account(account_id: int, db: Session = Depends(get_db)):
     db_account = get_account(db, account_id)
     if db_account is None or db_account.enabled == False:
         raise HTTPException(status_code=404, detail="Account not found or is disabled")
@@ -34,7 +33,7 @@ def read_all_accounts(skip: int = 0, limit: int = 100, db: Session = Depends(get
 
 
 @router.put("/update-account/{account_id}", response_model=AccountOut, tags=["accounts"])
-def update_existing_account(account_id: UUID, account: AccountUpdate, db: Session = Depends(get_db)):
+def update_existing_account(account_id: int, account: AccountUpdate, db: Session = Depends(get_db)):
     db_account = update_account(db, account_id, account)
     if db_account is None:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -42,7 +41,7 @@ def update_existing_account(account_id: UUID, account: AccountUpdate, db: Sessio
 
 
 @router.delete("/delete-account/{account_id}", response_model=AccountOut, tags=["accounts"])
-def delete_existing_account(account_id: UUID, db: Session = Depends(get_db)):
+def delete_existing_account(account_id: int, db: Session = Depends(get_db)):
     db_account = delete_account(db, account_id)
     if db_account is None:
         raise HTTPException(status_code=404, detail="Account not found")
@@ -55,7 +54,7 @@ def create_new_business(business: BusinessCreate, db: Session = Depends(get_db))
 
 
 @router.put("/update-business/{business_id}", response_model=BusinessOut, tags=["business"])
-def update_existing_business(business_id: UUID, business: BusinessUpdate, db: Session = Depends(get_db)):
+def update_existing_business(business_id: int, business: BusinessUpdate, db: Session = Depends(get_db)):
     db_business = update_business(db, business_id, business)
     if db_business is None:
         raise HTTPException(status_code=404, detail="Business not found")
@@ -68,7 +67,7 @@ def create_new_document(document: DocumentCreate, db: Session = Depends(get_db))
 
 
 @router.get("/get-document/{document_id}", response_model=DocumentOut, tags=["document"])
-def read_document(document_id: UUID, db: Session = Depends(get_db)):
+def read_document(document_id: int, db: Session = Depends(get_db)):
     db_document = get_document(db, document_id)
     if db_document is None:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -81,7 +80,7 @@ def read_all_documents(skip: int = 0, limit: int = 100, db: Session = Depends(ge
 
 
 @router.put("/update-document/{document_id}", response_model=DocumentOut, tags=["document"])
-def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Session = Depends(get_db)):
+def update_existing_document(document_id: int, document: DocumentUpdate, db: Session = Depends(get_db)):
     db_document = update_document(db, document_id, document)
     if db_document is None:
         raise HTTPException(status_code=404, detail="Document not found")
@@ -89,7 +88,7 @@ def update_existing_document(document_id: UUID, document: DocumentUpdate, db: Se
 
 
 @router.delete("/delete-document/{document_id}", response_model=DocumentOut, tags=["document"])
-def delete_existing_document(document_id: UUID, db: Session = Depends(get_db)):
+def delete_existing_document(document_id: int, db: Session = Depends(get_db)):
     db_document = delete_document(db, document_id)
     if db_document is None:
         raise HTTPException(status_code=404, detail="Document not found")
