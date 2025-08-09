@@ -66,7 +66,7 @@ def update_existing_business(business_id: int, business: BusinessUpdate, db: Ses
 @router.post("/create-document/", response_model=DocumentOut, tags=["document"])
 def create_new_document(document: DocumentCreate, db: Session = Depends(get_db)):
     document = create_document(db, document)
-    chatai.on_document_added(db, document)
+    chatai.on_document_added(document)
     return document
 
 
@@ -102,5 +102,5 @@ def delete_existing_document(document_id: int, db: Session = Depends(get_db)):
 @router.post("/send-message/", response_model=MessageOut, tags=["message"])
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     message = create_message(db, message)
-    result = chatai.on_message_submitted(db, message.id)
+    result = chatai.on_message_submitted(db, message)
     return Response(status_code=201, content=result)

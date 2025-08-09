@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 class ZoodyQdrantClient:
     def __init__(
             self,
-            host: str = os.getenv("QDRANT_HOST", "localhost"),
+            host: str = os.getenv("QDRANT_HOST", "zoody_qdrant"),
             port: int = os.getenv("QDRANT_PORT", 6333),
             collection_name: str = os.getenv("QDRANT_COLLECTION_NAME", "zoody"),
             vector_size: int = os.getenv("QDRANT_VECTOR_SIZE", 1536),
@@ -45,12 +45,12 @@ class ZoodyQdrantClient:
         else:
             logger.info(f"⚠️ Collection '{self.collection_name}' already exists.")
 
-    def add_points(self, vectors: List[List[float]], account_id: int):
+    def add_points(self, vectors: List[List[float]], account_id: int, document_id: int):
         points = [
             PointStruct(
                 id=str(uuid.uuid4()),
                 vector=vector,
-                payload={"account_id": account_id}
+                payload={"account_id": account_id, "document_id": document_id}
             )
             for i, vector in enumerate(vectors)
         ]
@@ -69,9 +69,9 @@ class ZoodyQdrantClient:
                 ]
             )
 
-        results = self.client.search(
+        results = self.client.query_points(
             collection_name=self.collection_name,
-            query_vector=query_vector,
+            query=query_vector,
             limit=top_k,
             query_filter=filter_obj
         )

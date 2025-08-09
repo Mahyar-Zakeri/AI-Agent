@@ -25,11 +25,11 @@ class Rag:
     def __get_llm_client__(self):
         try:
             self.aval_ai_client.models.list()
-            return self.open_ai_client
+            return self.aval_ai_client
         except Exception as e:
             logger.error(e)
             self.open_ai_client.models.list()
-        return self.aval_ai_client
+        return self.open_ai_client
 
     def single_embed(self, text):
         client = self.__get_llm_client__()
@@ -41,7 +41,7 @@ class Rag:
         except Exception as e:
             logger.error(e)
             return None
-        return response['data'][0]['embedding']
+        return response.data[0].embedding
 
     def multi_embed(self, texts):
         client = self.__get_llm_client__()
@@ -51,9 +51,9 @@ class Rag:
                 model=self.embedding_model
             )
         except Exception as e:
-            logger.error(e)
+            print(e)
             return None
-        return [item['embedding'] for item in response['data']]
+        return [item.embedding for item in response.data]
 
     def ask(self, system_command, user_question):
         client = self.__get_llm_client__()
