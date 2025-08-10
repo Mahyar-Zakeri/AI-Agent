@@ -1,8 +1,12 @@
+import logging
+from collections import Counter
 from sqlalchemy.orm import Session
 
-from model.zoody import Message, Document
-from qdrant import ZoodyQdrantClient
-from rag import Rag
+from model.zoody import Document
+from .qdrant import ZoodyQdrantClient
+from .rag import Rag
+
+logger = logging.getLogger(__name__)
 
 
 class ChatBot:
@@ -10,10 +14,7 @@ class ChatBot:
         self.vector_db = ZoodyQdrantClient()
         self.rag = Rag()
 
-    def on_message_submitted(self, db: Session, message_id: int):
-        message = db.query(Message).filter(Message.id == message_id).first()
-        if not message:
-            raise ValueError("Message not found.")
+    def on_message_submitted(self, db: Session, message):
         question_embed = self.rag.single_embed(message.question)
         if not question_embed:
             raise ValueError("Embedding failed.")
@@ -23,13 +24,9 @@ class ChatBot:
             account_id_filter=message.account_id
         )
 
-        related_docs = []
-        for result in results:
-            doc_id = result.payload.get("document_id")  # we'll include this when adding points
-            if doc_id:
-                doc = db.query(Document).filter(Document.id == doc_id).first()
-                if doc:
-                    related_docs.append(doc)
+        related_docs = [pt.payload.get("document_id") for pt in results.points]
+        target_doc = Counter(related_docs).most_common(1)[0][0]
+        doc = db.query(Document).filter(Document.id == target_doc).first()
 
         if not related_docs:
             default_answer = "سندی مرتبط با سوال شما یافت نشد. لطفا سوال خود را دقیق‌تر بیان کنید."
@@ -38,31 +35,25 @@ class ChatBot:
             db.commit()
             return default_answer
 
-        context_text = "\n---\n".join([doc.content for doc in related_docs])
-        system_prompt = f"""شما یک دستیار هوشمند هستید. با استفاده از اسناد زیر به سوال پاسخ دهید. اگر اطلاعات کافی نیست، حدس نزنید.
+        system_prompt = f"""شما یک دستیار هوشمند هستید. با استفاده از اسناد زیر به سوال پاسخ کوتاه و مفید دهید. اگر اطلاعات کافی نیست، حدس نزنید.
 
 اسناد:
-{context_text}
+{doc.content}
 """
         answer = self.rag.ask(system_prompt, message.question)
         message.answer = answer
-        message.related_documents_id = related_docs[0].id
+        message.related_documents_id = target_doc
         message.answered = True
         db.commit()
 
         return answer
 
-    def on_document_added(self, db: Session, document_id: int):
-        doc = db.query(Document).filter(Document.id == document_id).first()
-        if not doc:
-            raise ValueError("Document not found.")
-
+    def on_document_added(self, doc):
         chunks = self.chunk_text(doc.content)
         embeds = self.rag.multi_embed(chunks)
         if not embeds:
             raise ValueError("Embedding failed.")
-
-        self.vector_db.add_points(vectors=embeds, account_ids=[doc.account_id] * len(chunks))
+        self.vector_db.add_points(vectors=embeds, account_id=doc.account_id, document_id=doc.id)
         logger.info(f"✅ Document '{doc.name}' embedded and indexed with {len(chunks)} chunks.")
 
     @staticmethod
@@ -83,4 +74,4 @@ class ChatBot:
         return chunks
 
 
-chatbot = ChatBot()
+chatai = ChatBot()
