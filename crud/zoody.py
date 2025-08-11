@@ -50,6 +50,10 @@ def delete_account(db: Session, account_id: UUID):
     return db_account
 
 
+def get_all_businesses(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(Business).offset(skip).limit(limit).all()
+
+
 def create_business(db: Session, business: BusinessCreate):
     db_business = db.query(Business).filter(Business.name == business.name).first()
     if db_business:

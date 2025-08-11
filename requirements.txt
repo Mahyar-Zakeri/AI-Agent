@@ -6,3 +6,5 @@ passlib[bcrypt]
 python-dotenv
 qdrant-client
 openai==1.98.0
+python-telegram-bot>=20,<21
+requests>=2.31

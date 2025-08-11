@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
 from crud.zoody import create_business, update_business
-from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
+from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document, \
+    get_all_businesses
 from crud.zoody import create_message
 from database.postgres import get_db
 from schema.zoody import AccountCreate, AccountUpdate, AccountOut
