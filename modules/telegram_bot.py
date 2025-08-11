@@ -1,18 +1,15 @@
 import logging
 import os
 from typing import Optional
-
+import dotenv
 import requests
-from fastapi import Depends
-from sqlalchemy.orm import Session
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler,
     MessageHandler, ContextTypes, filters
 )
 
-from crud.zoody import get_all_businesses
-from database.postgres import get_db
+dotenv.load_dotenv()
 
 # ---------- Config ----------
 logging.basicConfig(level=logging.INFO)
@@ -33,10 +30,6 @@ def actions_keyboard() -> InlineKeyboardMarkup:
 
 
 # ---------- API helpers ----------
-
-def api_get_businesses(db: Session = Depends(get_db)) -> list:
-    logger.info("get all business called!")
-    return get_all_businesses(db)
 
 
 def api_get_accounts() -> list:
@@ -80,11 +73,10 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ud.setdefault("awaiting_choose_id", False)
     ud.setdefault("awaiting_remove_id", False)
     ud.setdefault("selected_business_id", None)
-    ud.setdefault("selected_account_id", None)
 
     if q.data == "list":
         try:
-            businesses = api_get_businesses()
+            businesses = api_get_accounts()
         except Exception:
             await q.edit_message_text("Error fetching businesses.", reply_markup=actions_keyboard())
             return
@@ -124,7 +116,6 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
     ud.setdefault("awaiting_choose_id", False)
     ud.setdefault("awaiting_remove_id", False)
     ud.setdefault("selected_business_id", None)
-    ud.setdefault("selected_account_id", None)
 
     # choose flow
     if ud.get("awaiting_choose_id"):
@@ -142,23 +133,12 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
 
         business_id = int(b["id"])
-        try:
-            account_id = choose_account_id_for_business(business_id)
-        except Exception:
-            await update.message.reply_text("Error looking up account for this business.",
-                                            reply_markup=actions_keyboard())
-            return
-
-        if account_id is None:
-            await update.message.reply_text("No enabled account found for this business.",
-                                            reply_markup=actions_keyboard())
-            return
 
         ud["selected_business_id"] = business_id
-        ud["selected_account_id"] = account_id
+
 
         await update.message.reply_text(
-            f"Selected business #{business_id}. Using account #{account_id}. You can chat now.",
+            f"Selected business #{business_id}. You can chat now.",
             reply_markup=actions_keyboard()
         )
         return
@@ -174,22 +154,16 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
         if removed and ud.get("selected_business_id") == int(removed["id"]):
             ud["selected_business_id"] = None
-            ud["selected_account_id"] = None
 
         msg = "Removed from bot list." if removed else "ID not found in current bot list."
         await update.message.reply_text(msg, reply_markup=actions_keyboard())
-        return
-
-    if not ud.get("selected_account_id"):
-        await update.message.reply_text("No business selected. Press 'choose' then send a Business ID.",
-                                        reply_markup=actions_keyboard())
         return
 
     sender = f"telegram:{update.effective_user.username or update.effective_user.id}"
 
     try:
         reply_text = api_send_message(
-            account_id=int(ud["selected_account_id"]),
+            account_id=int(ud["selected_business_id"]),
             question=text,
             sender=sender
         )
@@ -202,14 +176,14 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
-    logger.info("telegram bot is running!")
+    logger.info(f"telegram bot is running! token: {BOT_TOKEN}")
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(button))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_text))
     app.run_polling()
-    logger.info("telegram bot lunched !")
+    logger.info("telegram bot lunched!")
 
 
-
-
+if __name__ == '__main__':
+    main()
