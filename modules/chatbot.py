@@ -1,5 +1,6 @@
 import logging
 from collections import Counter
+
 from sqlalchemy.orm import Session
 
 from model.zoody import Document
@@ -15,9 +16,17 @@ class ChatBot:
         self.rag = Rag()
 
     def on_message_submitted(self, db: Session, message):
-        question_embed = self.rag.single_embed(message.question)
+        business_subscription = message.account.business.subscription
+        if business_subscription < 1:
+            raise Exception("Subscription Finished!")
+
+        message.account.business.subscription = business_subscription - 1
+
+        question_embed, embedding_cost = self.rag.single_embed(message.question)
         if not question_embed:
-            raise ValueError("Embedding failed.")
+            return None
+
+
         results = self.vector_db.search(
             query_vector=question_embed,
             top_k=3,
@@ -29,24 +38,40 @@ class ChatBot:
         doc = db.query(Document).filter(Document.id == target_doc).first()
 
         if not related_docs:
-            default_answer = "سندی مرتبط با سوال شما یافت نشد. لطفا سوال خود را دقیق‌تر بیان کنید."
-            message.answer = default_answer
+            message.answer = None
             message.answered = False
             db.commit()
-            return default_answer
+            return None
 
-        system_prompt = f"""شما یک دستیار هوشمند هستید. با استفاده از اسناد زیر به سوال پاسخ کوتاه و مفید دهید. اگر اطلاعات کافی نیست، حدس نزنید.
+        system_prompt = """
+            شما یک دستیار هوشمند هستید. از اسناد زیر برای پاسخ کوتاه و مغید به سوالات استفاده کنید. اگر اطلاعات کافی نیست، پاسخ ندهید.
+            اسناد:
+            %s
+            خروجی JSON:
+            {
+              "related": True/False,
+              "answer": ""
+            }
+            """ % (doc.content)
 
-اسناد:
-{doc.content}
-"""
-        answer = self.rag.ask(system_prompt, message.question)
-        message.answer = answer
-        message.related_documents_id = target_doc
-        message.answered = True
+        result, completion_cost = self.rag.ask(system_prompt, message.question)
+        try:
+            result = eval(result)
+            message.answer = result["answer"]
+            message.related_documents_id = target_doc
+            message.answered = True
+            message.completion_cost = completion_cost
+            message.embedding_cost = embedding_cost
+        except:
+            message.answer = None
+            message.related_documents_id = target_doc
+            message.answered = False
+            message.completion_cost = completion_cost
+            message.embedding_cost = embedding_cost
+
         db.commit()
 
-        return answer
+        return message.answer
 
     def on_document_added(self, doc):
         chunks = self.chunk_text(doc.content)

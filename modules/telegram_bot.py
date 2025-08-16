@@ -78,7 +78,8 @@ async def show_list(update: Update, context: ContextTypes.DEFAULT_TYPE, prefix: 
     if not ud["acct_mem"]:
         try:
             ensure_loaded_accounts(ud)
-        except Exception:
+        except Exception as e:
+            logger.error(e)
             await update.message.reply_text("خطا در دریافت فهرست حساب‌ها.", reply_markup=main_menu())
             return
 

@@ -2,7 +2,7 @@ import secrets
 from datetime import datetime
 
 from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime
-from sqlalchemy.dialects.postgresql import INTEGER
+from sqlalchemy.dialects.postgresql import INTEGER, FLOAT
 from sqlalchemy.orm import relationship
 
 from database.postgres import Base
@@ -20,6 +20,7 @@ class Business(Base, BaseModel):
     name = Column(String, nullable=False)
     description = Column(String)
     token = Column(String, unique=True, nullable=False, default=lambda: secrets.token_urlsafe(32))
+    subscription = Column(INTEGER, default=0)
 
     accounts = relationship("Account", back_populates="business")
 
@@ -58,6 +59,8 @@ class Message(Base, BaseModel):
     answered = Column(Boolean, default=False)
     checked = Column(Boolean, default=False)
     sender = Column(String)
+    completion_cost = Column(FLOAT, default=0)
+    embedding_cost = Column(FLOAT, default=0)
 
     account = relationship("Account", back_populates="messages")
     related_document = relationship("Document")

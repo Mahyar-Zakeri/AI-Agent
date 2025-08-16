@@ -41,7 +41,7 @@ class Rag:
         except Exception as e:
             logger.error(e)
             return None
-        return response.data[0].embedding
+        return response.data[0].embedding, response.estimated_cost['irt']
 
     def multi_embed(self, texts):
         client = self.__get_llm_client__()
@@ -51,7 +51,7 @@ class Rag:
                 model=self.embedding_model
             )
         except Exception as e:
-            print(e)
+            logger.error(e)
             return None
         return [item.embedding for item in response.data]
 
@@ -75,4 +75,4 @@ class Rag:
             logger.error(e)
             return None
 
-        return completion.choices[0].message.content
+        return completion.choices[0].message.content, completion.estimated_cost['irt']

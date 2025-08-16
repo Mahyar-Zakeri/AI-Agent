@@ -103,5 +103,10 @@ def delete_existing_document(document_id: int, db: Session = Depends(get_db)):
 @router.post("/send-message/", response_model=MessageOut, tags=["message"])
 def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     message = create_message(db, message)
-    result = chatai.on_message_submitted(db, message)
+    try:
+        result = chatai.on_message_submitted(db, message)
+    except Exception as e:
+        return Response(status_code=410, content=str(e))
+    if result is None:
+        return Response(status_code=204)
     return Response(status_code=201, content=result)
