@@ -26,7 +26,6 @@ class ChatBot:
         if not question_embed:
             return None
 
-
         results = self.vector_db.search(
             query_vector=question_embed,
             top_k=3,

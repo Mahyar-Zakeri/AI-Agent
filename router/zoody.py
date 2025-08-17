@@ -1,18 +1,19 @@
 from typing import List
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
+from crud.zoody import adjust_business_subscription, get_business_total_spent, get_account_total_spent
 from crud.zoody import create_account, get_account, get_all_accounts, update_account, delete_account
 from crud.zoody import create_business, update_business
-from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document, \
-    get_all_businesses
+from crud.zoody import create_document, get_document, get_all_documents, update_document, delete_document
 from crud.zoody import create_message
 from database.postgres import get_db
+from modules import chatai
 from schema.zoody import AccountCreate, AccountUpdate, AccountOut
 from schema.zoody import BusinessCreate, BusinessUpdate, BusinessOut
 from schema.zoody import DocumentCreate, DocumentUpdate, DocumentOut
-from schema.zoody import MessageCreate, MessageOut
-from modules import chatai
+from schema.zoody import MessageCreate, MessageOut, SubscriptionAmount
 
 router = APIRouter()
 
@@ -110,3 +111,31 @@ def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     if result is None:
         return Response(status_code=204)
     return Response(status_code=201, content=result)
+
+
+@router.post("/business/{business_id}/subscription/add", tags=["billing"])
+def add_business_subscription(business_id: int, body: SubscriptionAmount, db: Session = Depends(get_db)):
+    if body.amount <= 0:
+        raise HTTPException(status_code=400, detail="amount must be > 0")
+    biz = adjust_business_subscription(db, business_id, amount=body.amount)
+    return {"business_id": biz.id, "subscription": biz.subscription}
+
+
+@router.post("/business/{business_id}/subscription/subtract", tags=["billing"])
+def subtract_business_subscription(business_id: int, body: SubscriptionAmount, db: Session = Depends(get_db)):
+    if body.amount <= 0:
+        raise HTTPException(status_code=400, detail="amount must be > 0")
+    biz = adjust_business_subscription(db, business_id, amount=-body.amount)
+    return {"business_id": biz.id, "subscription": biz.subscription}
+
+
+@router.get("/business/{business_id}/spent", tags=["billing"])
+def business_spent(business_id: int, db: Session = Depends(get_db)):
+    total_irt = get_business_total_spent(db, business_id)
+    return {"business_id": business_id, "total_spent_irt": total_irt}
+
+
+@router.get("/account/{account_id}/spent", tags=["billing"])
+def account_spent(account_id: int, db: Session = Depends(get_db)):
+    total_irt = get_account_total_spent(db, account_id)
+    return {"account_id": account_id, "total_spent_irt": total_irt}
