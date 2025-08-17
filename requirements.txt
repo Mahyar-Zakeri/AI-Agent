@@ -8,3 +8,4 @@ qdrant-client
 openai==1.98.0
 python-telegram-bot>=20,<21
 requests>=2.31
+alembic==1.13.2

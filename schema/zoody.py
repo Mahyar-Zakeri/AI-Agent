@@ -102,3 +102,7 @@ class MessageOut(MessageBase):
 
     class Config:
         orm_mode = True
+
+
+class SubscriptionAmount(BaseModel):
+    amount: int

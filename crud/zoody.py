@@ -1,10 +1,13 @@
 # crud.py
-from sqlalchemy.orm import Session
 from uuid import UUID
-from model.zoody import Account, Business, Document, Message
-from schema.zoody import AccountCreate, AccountUpdate, BusinessCreate, BusinessUpdate, DocumentCreate, DocumentUpdate, MessageCreate, MessageUpdate
-from sqlalchemy.orm.exc import NoResultFound
+
 from fastapi import HTTPException, status
+from sqlalchemy import func
+from sqlalchemy.orm import Session
+
+from model.zoody import Account, Business, Document, Message
+from schema.zoody import AccountCreate, AccountUpdate, BusinessCreate, BusinessUpdate, DocumentCreate, DocumentUpdate, \
+    MessageCreate, MessageUpdate
 
 
 def create_account(db: Session, account: AccountCreate):
@@ -150,3 +153,46 @@ def delete_message(db: Session, message_id: UUID):
         db.delete(db_message)
         db.commit()
     return db_message
+
+
+def adjust_business_subscription(db: Session, business_id: int, amount: int):
+    """Increase/decrease business.subscription by amount (can be negative). Clamped at 0."""
+    biz = db.query(Business).filter(Business.id == business_id).first()
+    if not biz:
+        raise HTTPException(status_code=404, detail="Business not found")
+    new_value = (biz.subscription or 0) + int(amount)
+    if new_value < 0:
+        new_value = 0
+    biz.subscription = new_value
+    db.commit()
+    db.refresh(biz)
+    return biz
+
+
+def get_business_total_spent(db: Session, business_id: int) -> float:
+    """Sum of completion_cost + embedding_cost over all messages of accounts under a business."""
+    total = (
+        db.query(
+            func.coalesce(
+                func.sum(Message.completion_cost + Message.embedding_cost), 0.0
+            )
+        )
+            .join(Account, Account.id == Message.account_id)
+            .filter(Account.business_id == business_id)
+            .scalar()
+    )
+    return float(total or 0.0)
+
+
+def get_account_total_spent(db: Session, account_id: int) -> float:
+    """Sum of completion_cost + embedding_cost over all messages of a single account."""
+    total = (
+        db.query(
+            func.coalesce(
+                func.sum(Message.completion_cost + Message.embedding_cost), 0.0
+            )
+        )
+            .filter(Message.account_id == account_id)
+            .scalar()
+    )
+    return float(total or 0.0)
