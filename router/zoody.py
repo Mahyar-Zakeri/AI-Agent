@@ -1,3 +1,4 @@
+import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -16,6 +17,7 @@ from schema.zoody import DocumentCreate, DocumentUpdate, DocumentOut
 from schema.zoody import MessageCreate, MessageOut, SubscriptionAmount
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 
 
 @router.post("/create-account/", response_model=AccountOut, tags=["accounts"])
@@ -107,6 +109,7 @@ def create_new_message(message: MessageCreate, db: Session = Depends(get_db)):
     try:
         result = chatai.on_message_submitted(db, message)
     except Exception as e:
+        logger.exception(e)
         return Response(status_code=410, content=str(e))
     if result is None:
         return Response(status_code=204)

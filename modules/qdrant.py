@@ -57,7 +57,7 @@ class ZoodyQdrantClient:
         self.client.upsert(collection_name=self.collection_name, points=points)
         logger.info(f"✅ Inserted {len(points)} points into '{self.collection_name}'")
 
-    def search(self, query_vector: List[float], top_k: int = 3, account_id_filter: Optional[int] = None):
+    def search(self, query_vector: List[float], top_k: int = 5, account_id_filter: Optional[int] = None):
         filter_obj = None
         if account_id_filter is not None:
             filter_obj = Filter(

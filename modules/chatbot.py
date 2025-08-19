@@ -3,7 +3,7 @@ from collections import Counter
 
 from sqlalchemy.orm import Session
 
-from model.zoody import Document
+from model.zoody import Document, Message
 from .qdrant import ZoodyQdrantClient
 from .rag import Rag
 
@@ -33,17 +33,28 @@ class ChatBot:
         )
 
         related_docs = [pt.payload.get("document_id") for pt in results.points]
-        target_doc = Counter(related_docs).most_common(1)[0][0]
-        doc = db.query(Document).filter(Document.id == target_doc).first()
+        target_doc = [x[0] for x in Counter(related_docs).most_common(3)]
+        docs = db.query(Document).filter(Document.id.in_(target_doc)).all()
+
+        last_message = db.query(Message).filter(
+            Message.sender == message.sender
+        ).filter(
+            Message.account_id == message.account_id
+        ).order_by(Message.updated_at.desc()).offset(1).limit(3).first()
 
         if not related_docs:
             message.answer = None
             message.answered = False
             db.commit()
-            return None
+            return "این پیام غیرمربوط تشخبص داده شده است"
+
+        doc = ""
+        for d in docs:
+            doc += f"{d.name} - {d.content}\n\n"
 
         system_prompt = """
-            شما یک دستیار هوشمند هستید. از اسناد زیر برای پاسخ کوتاه و مغید به سوالات استفاده کنید. اگر اطلاعات کافی نیست، پاسخ ندهید.
+            شما یک دستیار هوشمند %s هستید. از اسناد زیر برای پاسخ دقیق و مغید به سوالات استفاده کنید و جزئیات را فراهم کن. اگر اطلاعات کافی نیست، پاسخ ندهید.
+            حتما فرمت خروجی را رعایت کن، من با استفاده از دستور eval خروجی تو را به دیکشنری تبدیل خواهم کرد
             اسناد:
             %s
             خروجی JSON:
@@ -51,29 +62,46 @@ class ChatBot:
               "related": True/False,
               "answer": ""
             }
-            """ % (doc.content)
+            """ % (message.account.name, doc)
 
-        result, completion_cost = self.rag.ask(system_prompt, message.question)
+        assistant_prompt = None
+        last_message_prompt = None
+
+        if last_message:
+            assistant_prompt = last_message.answer
+            last_message_prompt = last_message.question
+
+        completion, completion_cost = self.rag.ask(
+            system_prompt,
+            message.question,
+            assistant_prompt,
+            last_message_prompt
+        )
+        logger.warning(target_doc)
+        logger.warning(system_prompt)
+        logger.warning(message.question)
+        logger.warning(completion)
         try:
-            result = eval(result)
+            result = eval(completion)
             message.answer = result["answer"]
-            message.related_documents_id = target_doc
+            message.related_documents_id = target_doc[0]
             message.answered = True
             message.completion_cost = completion_cost
             message.embedding_cost = embedding_cost
         except:
             message.answer = None
-            message.related_documents_id = target_doc
+            message.related_documents_id = target_doc[0]
             message.answered = False
             message.completion_cost = completion_cost
             message.embedding_cost = embedding_cost
 
         db.commit()
-
+        if not message.answer:
+            return "این پیام غیرمربوط تشخبص داده شده است"
         return message.answer
 
     def on_document_added(self, doc):
-        chunks = self.chunk_text(doc.content)
+        chunks = self.chunk_text(doc.name + "  " + doc.content)
         embeds = self.rag.multi_embed(chunks)
         if not embeds:
             raise ValueError("Embedding failed.")

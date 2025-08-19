@@ -55,12 +55,29 @@ class Rag:
             return None
         return [item.embedding for item in response.data]
 
-    def ask(self, system_command, user_question):
+    def ask(self, system_command, user_question, assistant, last):
         client = self.__get_llm_client__()
-        try:
-            completion = client.chat.completions.create(
-                model=self.completion_model,
-                messages=[
+        if assistant and last:
+            messages = [
+                    {
+                        "role": "system",
+                        "content": system_command,
+                    },
+                    {
+                        "role": "user",
+                        "content": last,
+                    },
+                    {
+                        "role": "assistant",
+                        "content": assistant,
+                    },
+                    {
+                        "role": "user",
+                        "content": user_question,
+                    }
+                ]
+        else:
+            messages = [
                     {
                         "role": "system",
                         "content": system_command,
@@ -69,7 +86,13 @@ class Rag:
                         "role": "user",
                         "content": user_question,
                     }
-                ],
+                ]
+
+        logger.warning(messages)
+        try:
+            completion = client.chat.completions.create(
+                model=self.completion_model,
+                messages=messages,
             )
         except Exception as e:
             logger.error(e)
