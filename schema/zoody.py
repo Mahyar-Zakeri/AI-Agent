@@ -9,7 +9,6 @@ class AccountBase(BaseModel):
     enabled: bool = True
     description: Optional[str] = None
     owner: str
-    business_id: int
 
 
 class AccountCreate(AccountBase):

@@ -21,6 +21,7 @@ class Business(Base, BaseModel):
     description = Column(String)
     token = Column(String, unique=True, nullable=False, default=lambda: secrets.token_urlsafe(32))
     subscription = Column(INTEGER, default=0)
+    admin = Column(Boolean, nullable=False, default=False)
 
     accounts = relationship("Account", back_populates="business")
 
@@ -84,5 +85,3 @@ class Message(Base, BaseModel):
 
     # convenience: access related documents directly
     related_documents = relationship("Document", secondary="message_documents", viewonly=True)
-
-
