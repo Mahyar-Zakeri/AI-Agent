@@ -6,7 +6,6 @@ from pydantic import BaseModel
 
 class AccountBase(BaseModel):
     name: str
-    enabled: bool = True
     description: Optional[str] = None
     owner: str
 
@@ -16,8 +15,7 @@ class AccountCreate(AccountBase):
 
 
 class AccountUpdate(BaseModel):
-    enabled: Optional[bool] = None
-    description: Optional[str] = None
+    pass
 
 
 class AccountOut(AccountBase):

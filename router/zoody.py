@@ -1,12 +1,10 @@
 import logging
 from typing import List
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from modules.security import get_current_business, require_admin, create_business_token
+from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
 from crud.zoody import (
-    adjust_business_subscription,
     get_business_total_spent,
     get_account_total_spent,
     create_account, get_account, get_all_accounts,
@@ -16,13 +14,14 @@ from crud.zoody import (
     create_message
 )
 from database.postgres import get_db
-from model.zoody import Business, Account
+from model.zoody import Business
 from modules import chatai
+from modules.security import get_current_business, require_admin
 from schema.zoody import (
     AccountCreate, AccountUpdate, AccountOut,
     BusinessCreate, BusinessUpdate, BusinessOut,
     DocumentCreate, DocumentUpdate, DocumentOut,
-    MessageCreate, MessageOut, SubscriptionAmount
+    MessageCreate, MessageOut
 )
 
 router = APIRouter()
@@ -36,9 +35,7 @@ def create_new_account(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    if not current.admin:
-        account.business_id = current.id
-    return create_account(db, account)
+    return create_account(db, account, current.id)
 
 
 @router.get("/get-account/{account_id}", response_model=AccountOut, tags=["accounts"])
@@ -47,12 +44,13 @@ def read_account(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_account = get_account(db, account_id)
-    if db_account is None or db_account.enabled is False:
-        raise HTTPException(status_code=404, detail="Account not found or is disabled")
-    if not current.admin and db_account.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    return db_account
+    if current.admin:
+        account = get_account(db, account_id)
+    else:
+        account = get_account(db, account_id, current.id)
+    if not account:
+        raise HTTPException(status_code=404, detail="Account not found!")
+    return account
 
 
 @router.get("/get-all-accounts/", response_model=List[AccountOut], tags=["accounts"])
@@ -64,9 +62,7 @@ def read_all_accounts(
 ):
     if current.admin:
         return get_all_accounts(db, skip=skip, limit=limit)
-    # only own accounts
-    return db.query(Account).filter(Account.enabled == True, Account.business_id == current.id) \
-        .offset(skip).limit(limit).all()
+    return get_all_accounts(db, skip=skip, limit=limit, business_id=current.id)
 
 
 @router.put("/update-account/{account_id}", response_model=AccountOut, tags=["accounts"])
@@ -76,11 +72,9 @@ def update_existing_account(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_account = get_account(db, account_id)
+    db_account = get_account(db, account_id, current.id)
     if db_account is None:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if not current.admin and db_account.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Account not found!")
     return update_account(db, account_id, account)
 
 
@@ -90,11 +84,9 @@ def delete_existing_account(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_account = get_account(db, account_id)
+    db_account = get_account(db, account_id, current.id)
     if db_account is None:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if not current.admin and db_account.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Account not found!")
     return delete_account(db, account_id)
 
 
@@ -115,6 +107,7 @@ def update_existing_business(
         db: Session = Depends(get_db),
         _: Business = Depends(require_admin),
 ):
+
     db_business = update_business(db, business_id, business)
     if db_business is None:
         raise HTTPException(status_code=404, detail="Business not found")
@@ -128,12 +121,10 @@ def create_new_document(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    # validate account ownership unless admin
-    acc = db.query(Account).filter(Account.id == document.account_id).first()
-    if not acc:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if not current.admin and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
+
+    if not get_account(db, document.account_id, current.id):
+        logger.warning(f"{document.account_id}, {current.id}")
+        raise HTTPException(status_code=404, detail="Account not found!")
     document = create_document(db, document)
     chatai.on_document_added(document)
     return document
@@ -145,13 +136,9 @@ def read_document(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_document = get_document(db, document_id)
+    db_document = get_document(db, document_id, current.id)
     if db_document is None:
-        raise HTTPException(status_code=404, detail="Document not found")
-    # check ownership via account
-    acc = db.query(Account).filter(Account.id == db_document.account_id).first()
-    if not current.admin and acc and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
+        raise HTTPException(status_code=404, detail="Document not found!")
     return db_document
 
 
@@ -163,17 +150,7 @@ def read_all_documents(
 ):
     if current.admin:
         return get_all_documents(db, skip=skip, limit=limit)
-    # join via account owner
-    return db.execute(
-        """
-        SELECT d.id, d.name, d.content, d.account_id, d.created_at, d.updated_at
-        FROM documents d
-        JOIN accounts a ON a.id = d.account_id
-        WHERE a.business_id = :bid
-        ORDER BY d.id
-        OFFSET :sk LIMIT :lm
-        """, {"bid": current.id, "sk": skip, "lm": limit}
-    ).fetchall()
+    return get_all_documents(db, skip=skip, limit=limit, business_id=current.id)
 
 
 @router.put("/update-document/{document_id}", response_model=DocumentOut, tags=["document"])
@@ -182,12 +159,9 @@ def update_existing_document(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_document = get_document(db, document_id)
+    db_document = get_document(db, document_id, current.id)
     if db_document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    acc = db.query(Account).filter(Account.id == db_document.account_id).first()
-    if not current.admin and acc and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
     return update_document(db, document_id, document)
 
 
@@ -197,12 +171,9 @@ def delete_existing_document(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    db_document = get_document(db, document_id)
+    db_document = get_document(db, document_id, current.id)
     if db_document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    acc = db.query(Account).filter(Account.id == db_document.account_id).first()
-    if not current.admin and acc and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
     return delete_document(db, document_id)
 
 
@@ -213,12 +184,8 @@ def create_new_message(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    acc = db.query(Account).filter(Account.id == message.account_id).first()
-    if not acc:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if not current.admin and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-
+    if not get_account(db, message.account_id, current.id):
+        raise HTTPException(status_code=404, detail="Account not found!")
     message = create_message(db, message)
     try:
         result = chatai.on_message_submitted(db, message)
@@ -231,44 +198,12 @@ def create_new_message(
 
 
 # ---------- BILLING
-@router.post("/business/{business_id}/subscription/add", tags=["billing"])
-def add_business_subscription(
-        business_id: int,
-        body: SubscriptionAmount,
-        db: Session = Depends(get_db),
-        current: Business = Depends(get_current_business),
-):
-    if body.amount <= 0:
-        raise HTTPException(status_code=400, detail="amount must be > 0")
-    if not current.admin and current.id != business_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    biz = adjust_business_subscription(db, business_id, amount=body.amount)
-    return {"business_id": biz.id, "subscription": biz.subscription}
-
-
-@router.post("/business/{business_id}/subscription/subtract", tags=["billing"])
-def subtract_business_subscription(
-        business_id: int,
-        body: SubscriptionAmount,
-        db: Session = Depends(get_db),
-        current: Business = Depends(get_current_business),
-):
-    if body.amount <= 0:
-        raise HTTPException(status_code=400, detail="amount must be > 0")
-    if not current.admin and current.id != business_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
-    biz = adjust_business_subscription(db, business_id, amount=-body.amount)
-    return {"business_id": biz.id, "subscription": biz.subscription}
-
-
 @router.get("/business/{business_id}/spent", tags=["billing"])
 def business_spent(
         business_id: int,
         db: Session = Depends(get_db),
-        current: Business = Depends(get_current_business),
+        _: Business = Depends(require_admin),
 ):
-    if not current.admin and current.id != business_id:
-        raise HTTPException(status_code=403, detail="Forbidden")
     total_irt = get_business_total_spent(db, business_id)
     return {"business_id": business_id, "total_spent_irt": total_irt}
 
@@ -277,12 +212,7 @@ def business_spent(
 def account_spent(
         account_id: int,
         db: Session = Depends(get_db),
-        current: Business = Depends(get_current_business),
+        _: Business = Depends(require_admin),
 ):
-    acc = db.query(Account).filter(Account.id == account_id).first()
-    if not acc:
-        raise HTTPException(status_code=404, detail="Account not found")
-    if not current.admin and acc.business_id != current.id:
-        raise HTTPException(status_code=403, detail="Forbidden")
     total_irt = get_account_total_spent(db, account_id)
     return {"account_id": account_id, "total_spent_irt": total_irt}
