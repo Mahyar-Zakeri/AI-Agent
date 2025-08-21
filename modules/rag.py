@@ -3,6 +3,7 @@ import os
 
 import dotenv
 from openai import OpenAI
+from openai.resources.containers.files import content
 
 dotenv.load_dotenv()
 logger = logging.getLogger(__name__)
@@ -57,45 +58,58 @@ class Rag:
 
     def ask(self, system_command, user_question, assistant, last):
         client = self.__get_llm_client__()
-        if assistant and last:
-            messages = [
-                    {
-                        "role": "system",
-                        "content": system_command,
-                    },
-                    {
-                        "role": "user",
-                        "content": last,
-                    },
+        messages = [
+                {
+                    "role": "system",
+                    "content": system_command,
+                }
+            ]
+        for u, a in zip(reversed(last), reversed(assistant)):
+            messages.append(
+                {
+                    "role": "user",
+                    "content": u,
+                }
+            )
+            if a:
+                messages.append(
                     {
                         "role": "assistant",
-                        "content": assistant,
-                    },
-                    {
-                        "role": "user",
-                        "content": user_question,
+                        "content": a,
                     }
-                ]
-        else:
-            messages = [
-                    {
-                        "role": "system",
-                        "content": system_command,
-                    },
-                    {
-                        "role": "user",
-                        "content": user_question,
-                    }
-                ]
+                )
+        messages.append(
+            {
+                "role": "user",
+                "content": user_question,
+            }
+        )
 
         logger.warning(messages)
         try:
             completion = client.chat.completions.create(
                 model=self.completion_model,
                 messages=messages,
+                tools=[
+                    {
+                        "type": "function",
+                        "function": {
+                            "name": "answer_question",
+                            "parameters": {
+                                "type": "object",
+                                "properties": {
+                                    "related": {"type": "boolean"},
+                                    "answer": {"type": "string"},
+                                },
+                                "required": ["related", "answer"],
+                            },
+                        },
+                    }
+                ],
+                tool_choice={"type": "function", "function": {"name": "answer_question"}}
             )
         except Exception as e:
             logger.error(e)
             return None
 
-        return completion.choices[0].message.content, completion.estimated_cost['irt']
+        return completion.choices[0].message.tool_calls[0].function.arguments, completion.estimated_cost['irt']

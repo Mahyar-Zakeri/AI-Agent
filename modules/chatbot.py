@@ -1,9 +1,11 @@
 import logging
-from collections import Counter
+import json
+import re
+from collections import defaultdict
 
 from sqlalchemy.orm import Session
 
-from model.zoody import Document, Message
+from model.zoody import Document, Message, MessageDocument
 from .qdrant import ZoodyQdrantClient
 from .rag import Rag
 
@@ -28,48 +30,72 @@ class ChatBot:
 
         results = self.vector_db.search(
             query_vector=question_embed,
-            top_k=3,
+            top_k=15,
             account_id_filter=message.account_id
         )
 
-        related_docs = [pt.payload.get("document_id") for pt in results.points]
-        target_doc = [x[0] for x in Counter(related_docs).most_common(3)]
-        docs = db.query(Document).filter(Document.id.in_(target_doc)).all()
+        doc_scores = defaultdict(float)
+        for pt in results.points:
+            doc_id = pt.payload.get("document_id")
+            doc_scores[doc_id] = max(doc_scores[doc_id], pt.score)
+
+        target_docs = [doc for doc, _ in sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:3]]
+
+        for d_id in target_docs:
+            md = MessageDocument(
+                message_id=message.id,
+                document_id=d_id,
+                match_score=doc_scores[d_id]
+            )
+            db.add(md)
+        db.commit()
+
+        docs = db.query(Document).filter(Document.id.in_(target_docs)).all()
 
         last_message = db.query(Message).filter(
             Message.sender == message.sender
         ).filter(
             Message.account_id == message.account_id
-        ).order_by(Message.updated_at.desc()).offset(1).limit(3).first()
+        ).order_by(Message.updated_at.desc()).offset(1).limit(10).all()
 
-        if not related_docs:
+        if not docs:
             message.answer = None
             message.answered = False
             db.commit()
-            return "این پیام غیرمربوط تشخبص داده شده است"
+            return "این پیام غیرمربوط تشخیص داده شده است (1)"
 
         doc = ""
         for d in docs:
             doc += f"{d.name} - {d.content}\n\n"
 
-        system_prompt = """
-            شما یک دستیار هوشمند %s هستید. از اسناد زیر برای پاسخ دقیق و مغید به سوالات استفاده کنید و جزئیات را فراهم کن. اگر اطلاعات کافی نیست، پاسخ ندهید.
-            حتما فرمت خروجی را رعایت کن، من با استفاده از دستور eval خروجی تو را به دیکشنری تبدیل خواهم کرد
-            اسناد:
-            %s
-            خروجی JSON:
-            {
-              "related": True/False,
-              "answer": ""
-            }
-            """ % (message.account.name, doc)
+        system_prompt = f"""
+        شما یک دستیار هوشمند برای مدیریت حساب اینستاگرام با نام «{message.account.name}» هستید. 
+        - تو به عنوان دستیار فروش باید مشتری رو به خرید از ما ترغیب کنی
+        - اگر کاربر از خود ما یا خدمات ما پرسید  یک توضیح کلی کوتاه در مورد کسب‌وکار و خدمات ما بده 
+        - اگر کاربر فقط سلام یا خداحافظی یا تشکر کند، با یک پاسخ کوتاه و دوستانه جواب بده 
+و در این حالت related را True قرار بده حتی اگر سندی وجود نداشت.
+        - بجز موردهای قبل بر اساس اسناد و پیام‌های تاریخچه پاسخ بده.
+        اگر سوال کاملا بی ربط به یک ادمین اینستاگرام هست به عنوان سوال غیرمرتبط در نظر بگیر وگرنه سعی کن جواب بدی 
+        - اگر اطلاعات کافی نیست یا سوال مرتبط نیست، خروجی را به صورت {{"related": False, "answer": ""}} برگردان. 
+        - همیشه فرمت JSON زیر را رعایت کن. متن اضافه ننویس. 
 
-        assistant_prompt = None
-        last_message_prompt = None
+        اسناد (دانش بازیابی‌شده):
+        {doc}
+
+        خروجی JSON نهایی:
+        {{
+          "related": True/False,
+          "answer": "..."
+        }}
+        """
+
+        assistant_prompt = []
+        last_message_prompt = []
 
         if last_message:
-            assistant_prompt = last_message.answer
-            last_message_prompt = last_message.question
+            for msg in last_message:
+                assistant_prompt.append(msg.answer)
+                last_message_prompt.append(msg.question)
 
         completion, completion_cost = self.rag.ask(
             system_prompt,
@@ -77,27 +103,32 @@ class ChatBot:
             assistant_prompt,
             last_message_prompt
         )
-        logger.warning(target_doc)
-        logger.warning(system_prompt)
-        logger.warning(message.question)
-        logger.warning(completion)
+        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        logger.warning(f"target docs:\n {target_docs}")
+        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        logger.warning(f"system:\n {system_prompt}")
+        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        logger.warning(f"user:\n {message.question}")
+        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        logger.warning(f"result:\n {completion}")
+        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
         try:
-            result = eval(completion)
+            result = json.loads(completion)
             message.answer = result["answer"]
-            message.related_documents_id = target_doc[0]
             message.answered = True
             message.completion_cost = completion_cost
             message.embedding_cost = embedding_cost
         except:
             message.answer = None
-            message.related_documents_id = target_doc[0]
             message.answered = False
             message.completion_cost = completion_cost
             message.embedding_cost = embedding_cost
+            db.commit()
+            return "این پیام غیرمربوط تشخیص داده شده است (2)"
 
         db.commit()
         if not message.answer:
-            return "این پیام غیرمربوط تشخبص داده شده است"
+            return "این پیام غیرمربوط تشخیص داده شده است (3)"
         return message.answer
 
     def on_document_added(self, doc):
@@ -109,7 +140,7 @@ class ChatBot:
         logger.info(f"✅ Document '{doc.name}' embedded and indexed with {len(chunks)} chunks.")
 
     @staticmethod
-    def chunk_text(text: str, max_chars: int = 300, overlap: int = 50) -> list:
+    def chunk_text(text: str, max_chars: int = 300, overlap: int = 50) -> list[str]:
         if max_chars <= overlap:
             raise ValueError("max_chars must be greater than overlap.")
 
@@ -118,10 +149,24 @@ class ChatBot:
         text_length = len(text)
 
         while start < text_length:
-            end = min(start + max_chars, text_length)
-            chunk = text[start:end]
-            chunks.append(chunk)
-            start += max_chars - overlap
+            end = start + max_chars
+
+            if end < text_length:
+                space_index = text.find(" ", end)
+                if space_index != -1:
+                    end = space_index
+
+            chunk = text[start:end].strip()
+            if chunk:
+                chunks.append(chunk)
+
+            start = end - overlap
+            space_index = text.find(" ", start)
+            if space_index != -1:
+                start = space_index + 1
+
+            if start < 0:
+                start = 0
 
         return chunks
 

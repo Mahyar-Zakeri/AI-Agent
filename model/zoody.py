@@ -1,7 +1,7 @@
 import secrets
 from datetime import datetime
 
-from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime
+from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime, Table
 from sqlalchemy.dialects.postgresql import INTEGER, FLOAT
 from sqlalchemy.orm import relationship
 
@@ -39,23 +39,40 @@ class Account(Base, BaseModel):
     messages = relationship("Message", back_populates="account")
 
 
+class MessageDocument(Base):
+    __tablename__ = "message_documents"
+
+    message_id = Column(INTEGER, ForeignKey("messages.id"), primary_key=True)
+    document_id = Column(INTEGER, ForeignKey("documents.id"), primary_key=True)
+    match_score = Column(FLOAT, nullable=False)   # <--- store score here
+
+    # Relationships back
+    message = relationship("Message", back_populates="message_documents")
+    document = relationship("Document", back_populates="message_documents")
+
+
 class Document(Base, BaseModel):
     __tablename__ = "documents"
 
+    id = Column(INTEGER, primary_key=True, autoincrement=True)
     name = Column(String, nullable=False)
     content = Column(String, nullable=False)
     account_id = Column(INTEGER, ForeignKey("accounts.id"))
 
     account = relationship("Account", back_populates="documents")
+    message_documents = relationship("MessageDocument", back_populates="document", cascade="all, delete-orphan")
+
+    # convenience: access related messages directly
+    messages = relationship("Message", secondary="message_documents", viewonly=True)
 
 
 class Message(Base, BaseModel):
     __tablename__ = "messages"
 
+    id = Column(INTEGER, primary_key=True, autoincrement=True)
     account_id = Column(INTEGER, ForeignKey("accounts.id"))
     question = Column(String, nullable=False)
     answer = Column(String)
-    related_documents_id = Column(INTEGER, ForeignKey("documents.id"))
     answered = Column(Boolean, default=False)
     checked = Column(Boolean, default=False)
     sender = Column(String)
@@ -63,4 +80,9 @@ class Message(Base, BaseModel):
     embedding_cost = Column(FLOAT, default=0)
 
     account = relationship("Account", back_populates="messages")
-    related_document = relationship("Document")
+    message_documents = relationship("MessageDocument", back_populates="message", cascade="all, delete-orphan")
+
+    # convenience: access related documents directly
+    related_documents = relationship("Document", secondary="message_documents", viewonly=True)
+
+
