@@ -1,7 +1,7 @@
 import secrets
 from datetime import datetime
 
-from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime, Table
+from sqlalchemy import Column, String, Boolean, ForeignKey, DateTime
 from sqlalchemy.dialects.postgresql import INTEGER, FLOAT
 from sqlalchemy.orm import relationship
 
@@ -17,10 +17,11 @@ class BaseModel:
 class Business(Base, BaseModel):
     __tablename__ = "businesses"
 
-    name = Column(String, nullable=False)
+    name = Column(String, nullable=False, unique=True)
     description = Column(String)
     token = Column(String, unique=True, nullable=False, default=lambda: secrets.token_urlsafe(32))
     subscription = Column(INTEGER, default=0)
+    admin = Column(Boolean, nullable=True, default=False)
 
     accounts = relationship("Account", back_populates="business")
 
@@ -84,5 +85,3 @@ class Message(Base, BaseModel):
 
     # convenience: access related documents directly
     related_documents = relationship("Document", secondary="message_documents", viewonly=True)
-
-
