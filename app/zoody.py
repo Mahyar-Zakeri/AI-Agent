@@ -6,11 +6,12 @@ app = FastAPI(
     title="FastAPI Project",
     description="A starting point for a FastAPI application with Docker, Routers, and Alembic.",
     version="0.2.0",
+    root_path="/api"
 )
 
 app.include_router(zoody_router)
 
 
-@app.get("/", tags=["Root"])
+@app.get("/health", tags=["Root"])
 def read_root():
-    return {"message": "Welcome to the FastAPI Project!"}
+    return {"ok": True}
