@@ -1,4 +1,4 @@
-acc_id = 9
+acc_id = 1
 a = [
   {
     "name": "مرور کلی و ارزش پیشنهادی نوین‌هاب",
@@ -165,13 +165,14 @@ a = [
 import requests
 import json
 
-token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMiIsIm5hbWUiOiJOb3ZpbiBIdWIiLCJ0eXBlIjoiYnVzaW5lc3MiLCJpYXQiOjE3NTU4MDg0MzgsImV4cCI6MTc4NzM0NDQzOH0.Nn3J2HhCeljmzLxTuB0uMddQP8ESrKYqr8qCknDwvFU"
+token = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0IiwibmFtZSI6Ik5vdmluIEh1YiIsInR5cGUiOiJidXNpbmVzcyIsImlhdCI6MTc1NTg2NDY5NiwiZXhwIjoxNzg3NDAwNjk2fQ.Ya6VSw5mUnhk_a5aa4SJcM0o4NrEb52byBMaJ1ztFsk"
 
 for x in a:
     x["content"] = x["content"].replace("\u200c", " ")
     x["name"] = x["name"].replace("\u200c", " ")
+    print(x)
     response = requests.post(
-      "http://localhost:8000/create-document",
+      "http://37.152.188.151/api/create-document/",
       data=json.dumps(x),
       headers={
         "Content-Type": "application/json",
@@ -180,4 +181,5 @@ for x in a:
       }
     )
     print(response.status_code)
-    print(response.json())
+    print(response.text)
+    print(response.content)
