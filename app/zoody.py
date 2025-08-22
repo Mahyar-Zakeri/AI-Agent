@@ -8,7 +8,7 @@ app = FastAPI(
     version="0.2.0"
 )
 
-app.include_router(zoody_router)
+app.include_router(zoody_router, prefix="/api")
 
 
 @app.get("/api", tags=["Root"])
