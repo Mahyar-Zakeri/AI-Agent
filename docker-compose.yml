@@ -7,7 +7,7 @@ services:
     ports:
       - "8000:80"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@zoody_postgres:5432/ai
+      - DATABASE_URL=postgresql://zoody:WlBF6q9HE05F@zoody_postgres:5432/ai
       - JWT_SECRET=boVEHnILPyldhcq
       - JWT_ALGORITHM=HS256
       - JWT_EXPIRE_DAYS=365
