@@ -2,6 +2,7 @@ import logging
 from typing import List
 
 from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
 from crud.zoody import (
@@ -194,7 +195,7 @@ def create_new_message(
         return Response(status_code=410, content=str(e))
     if result is None:
         return Response(status_code=204)
-    return {"reply": result}
+    return JSONResponse(status_code=201, content={"reply": result})
 
 
 # ---------- BILLING
