@@ -194,7 +194,7 @@ def create_new_message(
         return Response(status_code=410, content=str(e))
     if result is None:
         return Response(status_code=204)
-    return Response(status_code=201, content={"reply": result})
+    return {"reply": result}
 
 
 # ---------- BILLING
