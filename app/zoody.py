@@ -11,6 +11,6 @@ app = FastAPI(
 app.include_router(zoody_router)
 
 
-@app.get("/", tags=["Root"])
+@app.get("/api", tags=["Root"])
 def read_root():
     return {"message": "Welcome to the FastAPI Project!"}
