@@ -145,13 +145,14 @@ def read_document(
 
 @router.get("/get-all-documents/", response_model=List[DocumentOut], tags=["document"])
 def read_all_documents(
+        account_id: int,
         skip: int = 0, limit: int = 100,
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
     if current.admin:
-        return get_all_documents(db, skip=skip, limit=limit)
-    return get_all_documents(db, skip=skip, limit=limit, business_id=current.id)
+        return get_all_documents(db, account_id, skip=skip, limit=limit)
+    return get_all_documents(db, account_id, skip=skip, limit=limit, business_id=current.id)
 
 
 @router.put("/update-document/{document_id}", response_model=DocumentOut, tags=["document"])

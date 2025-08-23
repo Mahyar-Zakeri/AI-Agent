@@ -2,8 +2,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from modules.security import create_business_token
 from model.zoody import Account, Business, Document, Message
+from modules.security import create_business_token
 from schema.zoody import AccountCreate, AccountUpdate, BusinessCreate, BusinessUpdate, DocumentCreate, DocumentUpdate, \
     MessageCreate, MessageUpdate
 
@@ -116,18 +116,16 @@ def get_document(db: Session, document_id: int, business_id: int = None):
     if business_id:
         db.query(Document).filter(
             Document.id == document_id
-        ).filter(
-            Document.account.business_id == business_id
-        ).first()
+        ).join(Account, Account.business_id == business_id).first()
     return db.query(Document).filter(Document.id == document_id).first()
 
 
-def get_all_documents(db: Session, skip: int = 0, limit: int = 100, business_id: int = None):
+def get_all_documents(db: Session, account_id, skip: int = 0, limit: int = 100, business_id: int = None):
     if business_id:
         db.query(Document).filter(
-            Document.account.business_id == business_id
-        ).offset(skip).limit(limit).all()
-    return db.query(Document).offset(skip).limit(limit).all()
+            Document.account_id == account_id
+        ).join(Account, Account.business_id == business_id).offset(skip).limit(limit).all()
+    return db.query(Document).filter(Document.account_id == account_id).offset(skip).limit(limit).all()
 
 
 def update_document(db: Session, document_id: int, document: DocumentUpdate):
@@ -183,7 +181,6 @@ def delete_message(db: Session, message_id: int):
 
 
 def get_business_total_spent(db: Session, business_id: int) -> float:
-    """Sum of completion_cost + embedding_cost over all messages of accounts under a business."""
     total = (
         db.query(
             func.coalesce(
@@ -198,7 +195,6 @@ def get_business_total_spent(db: Session, business_id: int) -> float:
 
 
 def get_account_total_spent(db: Session, account_id: int) -> float:
-    """Sum of completion_cost + embedding_cost over all messages of a single account."""
     total = (
         db.query(
             func.coalesce(
