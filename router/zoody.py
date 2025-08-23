@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from crud.zoody import (
     get_business_total_spent,
     get_account_total_spent,
+    get_account_total_use,
     create_account, get_account, get_all_accounts,
     update_account, delete_account,
     create_business, update_business,
@@ -217,4 +218,5 @@ def account_spent(
         _: Business = Depends(require_admin),
 ):
     total_irt = get_account_total_spent(db, account_id)
-    return {"account_id": account_id, "total_spent_irt": total_irt}
+    total_use = get_account_total_use(db, account_id)
+    return {"account_id": account_id, "total_spent_irt": total_irt, "total_use": total_use}

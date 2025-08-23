@@ -205,3 +205,17 @@ def get_account_total_spent(db: Session, account_id: int) -> float:
         .scalar()
     )
     return float(total or 0.0)
+
+
+def get_account_total_use(db: Session, account_id: int) -> float:
+    total = (
+        db.query(
+            func.coalesce(
+                func.count(Message.id), 0
+            )
+        )
+        .filter(Message.account_id == account_id)
+        .scalar()
+    )
+    return int(total or 0)
+
