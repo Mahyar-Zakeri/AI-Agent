@@ -30,7 +30,7 @@ class ChatBot:
 
         results = self.vector_db.search(
             query_vector=question_embed,
-            top_k=15,
+            top_k=10,
             account_id_filter=message.account_id
         )
 
@@ -39,7 +39,7 @@ class ChatBot:
             doc_id = pt.payload.get("document_id")
             doc_scores[doc_id] = max(doc_scores[doc_id], pt.score)
 
-        target_docs = [doc for doc, _ in sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:4]]
+        target_docs = [doc for doc, _ in sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:3]]
 
         for d_id in target_docs:
             md = MessageDocument(
@@ -61,7 +61,7 @@ class ChatBot:
 
         if history:
             for index, msg in enumerate(history):
-                if index < 3:
+                if index < 2:
                     history_doc_id = db.query(MessageDocument).filter(
                         MessageDocument.message_id == msg.id
                     ).order_by(MessageDocument.match_score.desc()).limit(1).first().document_id
