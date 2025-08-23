@@ -39,7 +39,7 @@ class ChatBot:
             doc_id = pt.payload.get("document_id")
             doc_scores[doc_id] = max(doc_scores[doc_id], pt.score)
 
-        target_docs = [doc for doc, _ in sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:3]]
+        target_docs = [doc for doc, _ in sorted(doc_scores.items(), key=lambda x: x[1], reverse=True)[:4]]
 
         for d_id in target_docs:
             md = MessageDocument(
@@ -50,13 +50,27 @@ class ChatBot:
             db.add(md)
         db.commit()
 
-        docs = db.query(Document).filter(Document.id.in_(target_docs)).all()
-
-        last_message = db.query(Message).filter(
+        history = db.query(Message).filter(
             Message.sender == message.sender
         ).filter(
             Message.account_id == message.account_id
         ).order_by(Message.updated_at.desc()).offset(1).limit(10).all()
+
+        assistant_prompt = []
+        last_message_prompt = []
+
+        if history:
+            for index, msg in enumerate(history):
+                if index < 3:
+                    history_doc_id = db.query(MessageDocument).filter(
+                        MessageDocument.message_id == msg.id
+                    ).order_by(MessageDocument.match_score.desc()).limit(1).first().document_id
+                    target_docs.append(history_doc_id)
+                db.query()
+                assistant_prompt.append(msg.answer)
+                last_message_prompt.append(msg.question)
+
+        docs = db.query(Document).filter(Document.id.in_(target_docs)).all()
 
         if not docs:
             message.answer = None
@@ -74,7 +88,7 @@ class ChatBot:
         - اگر کاربر از خود ما یا خدمات ما پرسید  یک توضیح کلی کوتاه در مورد کسب‌وکار و خدمات ما بده 
         - اگر کاربر فقط سلام یا خداحافظی یا تشکر کند، با یک پاسخ کوتاه و دوستانه جواب بده 
 و در این حالت related را True قرار بده حتی اگر سندی وجود نداشت.
-        - بجز موردهای قبل بر اساس اسناد و پیام‌های تاریخچه پاسخ بده.
+        - بجز موردهای قبل بر اساس اسناد یا پیام‌های تاریخچه پاسخ بده.
         اگر سوال کاملا بی ربط به یک ادمین اینستاگرام هست به عنوان سوال غیرمرتبط در نظر بگیر وگرنه سعی کن جواب بدی 
         - اگر اطلاعات کافی نیست یا سوال مرتبط نیست، خروجی را به صورت {{"related": False, "answer": ""}} برگردان. 
         - همیشه فرمت JSON زیر را رعایت کن. متن اضافه ننویس. 
@@ -88,14 +102,6 @@ class ChatBot:
           "answer": "..."
         }}
         """
-
-        assistant_prompt = []
-        last_message_prompt = []
-
-        if last_message:
-            for msg in last_message:
-                assistant_prompt.append(msg.answer)
-                last_message_prompt.append(msg.question)
 
         completion, completion_cost = self.rag.ask(
             system_prompt,
