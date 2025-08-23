@@ -54,7 +54,7 @@ class ChatBot:
             Message.sender == message.sender
         ).filter(
             Message.account_id == message.account_id
-        ).order_by(Message.updated_at.desc()).offset(1).limit(10).all()
+        ).order_by(Message.updated_at.desc()).offset(1).limit(5).all()
 
         assistant_prompt = []
         last_message_prompt = []
