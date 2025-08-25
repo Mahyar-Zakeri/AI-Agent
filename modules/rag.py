@@ -3,7 +3,8 @@ import os
 
 import dotenv
 from openai import OpenAI
-from openai.resources.containers.files import content
+
+from text_preprocessing import preprocessor
 
 dotenv.load_dotenv()
 logger = logging.getLogger(__name__)
@@ -36,7 +37,7 @@ class Rag:
         client = self.__get_llm_client__()
         try:
             response = client.embeddings.create(
-                input=text,
+                input=preprocessor.clean_text(text),
                 model=self.embedding_model
             )
         except Exception as e:
@@ -48,7 +49,7 @@ class Rag:
         client = self.__get_llm_client__()
         try:
             response = client.embeddings.create(
-                input=texts,
+                input=[preprocessor.clean_text(x) for x in texts],
                 model=self.embedding_model
             )
         except Exception as e:

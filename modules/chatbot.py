@@ -101,9 +101,6 @@ Return the final JSON output in this format:
 Retrieved Documents (Knowledge Base):
 {doc}
 #         """
-#         doc = ""
-#         for d in docs:
-#             doc += f"{d.name} - {d.content}\n\n"
 #
 #         system_prompt = f"""
 # شما یک دستیار هوشمند برای مدیریت حساب اینستاگرام با نام «{message.account.name}» هستید.

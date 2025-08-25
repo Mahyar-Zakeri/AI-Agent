@@ -9,7 +9,8 @@ from qdrant_client.http.models import (
     PointStruct,
     Filter,
     FieldCondition,
-    MatchValue
+    MatchValue,
+    SearchParams
 )
 from typing import List, Optional
 import uuid
@@ -30,6 +31,10 @@ class ZoodyQdrantClient:
         self.client = QdrantClient(host=host, port=port)
         self.collection_name = collection_name
         self.vector_size = vector_size
+        self.search_params = SearchParams(
+            hnsw_ef=256,
+            exact=False
+        )
 
     def create_collection_if_needed(self):
         if not self.client.collection_exists(self.collection_name):
@@ -73,7 +78,8 @@ class ZoodyQdrantClient:
             collection_name=self.collection_name,
             query=query_vector,
             limit=top_k,
-            query_filter=filter_obj
+            query_filter=filter_obj,
+            search_params=self.search_params
         )
         return results
 
