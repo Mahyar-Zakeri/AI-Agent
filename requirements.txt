@@ -10,4 +10,4 @@ python-telegram-bot>=20,<21
 requests>=2.31
 alembic==1.13.2
 python-jose[cryptography]>=3.3.0
-hazm==0.7.0
+hazm==0.10.0
