@@ -10,7 +10,7 @@ class TextPreprocessing:
 
     def clean_text(self, text):
         text = self.normalize(text)
-        text = self.clean_text(text)
+        text = self.remove_bad_chars(text)
         return text
 
     def normalize(self, text):
