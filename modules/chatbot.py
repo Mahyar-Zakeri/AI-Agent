@@ -24,7 +24,7 @@ class ChatBot:
 
         message.account.business.subscription = business_subscription - 1
 
-        question_embed, embedding_cost = self.rag.single_embed(message.question)
+        question_embed, embedding_cost = self.rag.single_embed(message.question, auto_correction=True)
         if not question_embed:
             return None
 
