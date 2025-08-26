@@ -4,7 +4,7 @@ import os
 import dotenv
 from openai import OpenAI
 
-from text_preprocessing import preprocessor
+from .text_preprocessing import preprocessor
 
 dotenv.load_dotenv()
 logger = logging.getLogger(__name__)
