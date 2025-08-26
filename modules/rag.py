@@ -51,7 +51,7 @@ class Rag:
         except Exception as e:
             logger.error(e)
             return None, 0
-        return response.data[0].embedding, float(response.estimated_cost['irt']) + float(cost)
+        return response.data[0].embedding, float(response.estimated_cost['irt']) + float(cost), text
 
     def multi_embed(self, texts):
         client = self.__get_llm_client__()

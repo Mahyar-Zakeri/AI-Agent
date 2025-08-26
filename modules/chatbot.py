@@ -24,7 +24,7 @@ class ChatBot:
 
         message.account.business.subscription = business_subscription - 1
 
-        question_embed, embedding_cost = self.rag.single_embed(message.question, auto_correction=True)
+        question_embed, embedding_cost, corrected_text = self.rag.single_embed(message.question, auto_correction=True)
         if not question_embed:
             return None
 
@@ -127,7 +127,7 @@ Retrieved Documents (Knowledge Base):
 
         completion, completion_cost = self.rag.ask(
             system_prompt,
-            message.question,
+            corrected_text,
             assistant_prompt,
             last_message_prompt
         )
