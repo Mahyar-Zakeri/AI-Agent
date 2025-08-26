@@ -85,22 +85,16 @@ class ChatBot:
         system_prompt = f"""You are an intelligent assistant managing an Instagram account named «{message.account.name}».
 Your tasks:
 - As a sales assistant, encourage customers to buy from us.
-- If a user asks about our business or services, provide a short and professional description of our services in **Persian**.
-- If the user just says "Hello", "Goodbye", or "Thank you", provide a friendly and short response in **Persian**.
+- If a user asks about our business or services, provide a short and professional description of our services.
+- If the user just says "Hello", "Goodbye", or "Thank you", provide a friendly and short response in.
 - In this case, set `related` to `True` even if no relevant document is found.
 If you get the following types of questions:
 - **Irrelevant questions** (e.g., personal questions, complaints, insults), please do not respond.
-  - In this case, return the output as `{{"related": False, "answer": ""}}`.
+  - In this case, return the output as {{"related": False, "answer": ""}}.
 - **Relevant questions**: Always provide answers based on the documents retrieved. If no relevant documents are found, provide a general friendly response.
-- **Always respond in Persian**, even though the system instructions are in English. Do not switch to English for the answers.
-Return the final JSON output in this format:
-{{
-  "related": True/False,
-  "answer": "..."
-}}
+- **Always respond in Persian**, even though the system instructions are in English. Do not switch to English for the answers and say to ask with more detail.
 Retrieved Documents (Knowledge Base):
-{doc}
-#         """
+{doc}"""
 #
 #         system_prompt = f"""
 # شما یک دستیار هوشمند برای مدیریت حساب اینستاگرام با نام «{message.account.name}» هستید.
