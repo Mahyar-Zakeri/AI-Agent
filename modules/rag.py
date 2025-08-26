@@ -39,7 +39,11 @@ class Rag:
         cost = 0.0
         try:
             if auto_correction:
+                logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+                logger.warning(f"proofread text:\n before: {text}")
                 text, cost = self.autocorrect(text)
+                logger.warning(f"proofread text:\n after: {text}")
+                logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
             response = client.embeddings.create(
                 input=preprocessor.clean_text(text),
                 model=self.embedding_model
