@@ -127,6 +127,9 @@ def get_all_documents(db: Session, account_id, skip: int = 0, limit: int = 100, 
         ).join(Account, Account.business_id == business_id).offset(skip).limit(limit).all()
     return db.query(Document).filter(Document.account_id == account_id).offset(skip).limit(limit).all()
 
+def fetch_all_documents(db: Session, skip: int = 0, limit: int = 100):
+    return db.query(Document).offset(skip).limit(limit).all()
+
 
 def update_document(db: Session, document_id: int, document: DocumentUpdate):
     db_document = db.query(Document).filter(Document.id == document_id).first()
@@ -218,4 +221,3 @@ def get_account_total_use(db: Session, account_id: int) -> float:
         .scalar()
     )
     return int(total or 0)
-

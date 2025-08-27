@@ -79,6 +79,7 @@ class Message(Base, BaseModel):
     sender = Column(String)
     completion_cost = Column(FLOAT, default=0)
     embedding_cost = Column(FLOAT, default=0)
+    clean_question = Column(String, nullable=True)
 
     account = relationship("Account", back_populates="messages")
     message_documents = relationship("MessageDocument", back_populates="message", cascade="all, delete-orphan")

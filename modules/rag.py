@@ -1,11 +1,10 @@
 import logging
 import os
-import json
 
 import dotenv
 from openai import OpenAI
 
-from .text_preprocessing import preprocessor
+from .text_preprocessing import text_preprocessor
 
 dotenv.load_dotenv()
 logger = logging.getLogger(__name__)
@@ -34,30 +33,26 @@ class Rag:
             self.open_ai_client.models.list()
         return self.open_ai_client
 
-    def single_embed(self, text, auto_correction=False):
+    def single_embed(self, text, account_id=None):
         client = self.__get_llm_client__()
         cost = 0.0
         try:
-            if auto_correction:
-                logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
-                logger.warning(f"proofread text:\n before: {text}")
-                text, cost = self.autocorrect(text)
-                logger.warning(f"proofread text:\n after: {text}")
-                logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+            clean_text = text_preprocessor.clean_text(text, account_id)
+            logger.warning(f"clean texttttt ----> {clean_text}")
             response = client.embeddings.create(
-                input=preprocessor.clean_text(text),
+                input=clean_text,
                 model=self.embedding_model
             )
         except Exception as e:
             logger.error(e)
-            return None, 0
-        return response.data[0].embedding, float(response.estimated_cost['irt']) + float(cost), text
+            return None, 0, text
+        return (response.data[0].embedding, float(response.estimated_cost['irt']) + float(cost), clean_text)
 
     def multi_embed(self, texts):
         client = self.__get_llm_client__()
         try:
             response = client.embeddings.create(
-                input=[preprocessor.clean_text(x) for x in texts],
+                input=[text_preprocessor.clean_text(x) for x in texts],
                 model=self.embedding_model
             )
         except Exception as e:
@@ -122,38 +117,3 @@ class Rag:
             return None
 
         return completion.choices[0].message.tool_calls[0].function.arguments, completion.estimated_cost['irt']
-
-    def autocorrect(self, text):
-        client = self.__get_llm_client__()
-        completion = client.chat.completions.create(
-            model=self.completion_model,
-            messages=[
-                {
-                    "role": "system",
-                    "content": "You are a Persian (Farsi) spelling proofreader. Correct ONLY spelling and orthography issues, Do not change the user’s tone/wording.",
-                },
-                {
-                    "role": "user",
-                    "content": text,
-                }
-            ],
-            tools=[
-                {
-                    "type": "function",
-                    "function": {
-                        "name": "answer",
-                        "parameters": {
-                            "type": "object",
-                            "properties": {
-                                "corrected": {"type": "string"}
-                            },
-                            "required": ["corrected"],
-                        },
-                    },
-                }
-            ],
-            tool_choice={"type": "function", "function": {"name": "answer"}}
-        )
-        result = completion.choices[0].message.tool_calls[0].function.arguments
-        return json.loads(result)['corrected'], completion.estimated_cost['irt']
-

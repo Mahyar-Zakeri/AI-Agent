@@ -24,7 +24,8 @@ class ChatBot:
 
         message.account.business.subscription = business_subscription - 1
 
-        question_embed, embedding_cost, corrected_text = self.rag.single_embed(message.question, auto_correction=True)
+        question_embed, embedding_cost, corrected_text = self.rag.single_embed(message.question, message.account_id)
+        message.clean_question = corrected_text
         if not question_embed:
             return None
 
@@ -62,10 +63,11 @@ class ChatBot:
         if history:
             for index, msg in enumerate(history):
                 if index < 2:
-                    history_doc_id = db.query(MessageDocument).filter(
+                    history_doc = db.query(MessageDocument).filter(
                         MessageDocument.message_id == msg.id
-                    ).order_by(MessageDocument.match_score.desc()).limit(1).first().document_id
-                    target_docs.append(history_doc_id)
+                    ).order_by(MessageDocument.match_score.desc()).limit(1).first()
+                    if history_doc is not None:
+                        target_docs.append(history_doc.document_id)
                 db.query()
                 assistant_prompt.append(msg.answer)
                 last_message_prompt.append(msg.question)
@@ -127,7 +129,7 @@ Retrieved Documents (Knowledge Base):
 
         completion, completion_cost = self.rag.ask(
             system_prompt,
-            corrected_text,
+            message.question,
             assistant_prompt,
             last_message_prompt
         )
