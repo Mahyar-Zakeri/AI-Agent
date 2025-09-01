@@ -109,7 +109,6 @@ def update_existing_business(
         db: Session = Depends(get_db),
         _: Business = Depends(require_admin),
 ):
-
     db_business = update_business(db, business_id, business)
     if db_business is None:
         raise HTTPException(status_code=404, detail="Business not found")
@@ -123,13 +122,15 @@ def create_new_document(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-
-    if not get_account(db, document.account_id, current.id):
-        logger.warning(f"{document.account_id}, {current.id}")
+    acc = get_account(db, document.account_id) if current.admin else get_account(db, document.account_id, current.id)
+    if not acc:
         raise HTTPException(status_code=404, detail="Account not found!")
-    document = create_document(db, document)
-    chatai.on_document_added(document)
-    return document
+    if not acc.enabled:
+        raise HTTPException(status_code=403, detail="Account is disabled")
+
+    doc = create_document(db, document)
+    chatai.on_document_added(doc)
+    return doc
 
 
 @router.get("/get-document/{document_id}", response_model=DocumentOut, tags=["document"])
@@ -187,11 +188,15 @@ def create_new_message(
         db: Session = Depends(get_db),
         current: Business = Depends(get_current_business),
 ):
-    if not get_account(db, message.account_id, current.id):
+    acc = get_account(db, message.account_id) if current.admin else get_account(db, message.account_id, current.id)
+    if not acc:
         raise HTTPException(status_code=404, detail="Account not found!")
-    message = create_message(db, message)
+    if not acc.enabled:
+        raise HTTPException(status_code=403, detail="Account is disabled")
+
+    msg = create_message(db, message)
     try:
-        result = chatai.on_message_submitted(db, message)
+        result = chatai.on_message_submitted(db, msg)
     except Exception as e:
         logger.exception(e)
         return Response(status_code=410, content=str(e))
