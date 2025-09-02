@@ -4,7 +4,6 @@ import os
 import dotenv
 from openai import OpenAI
 
-from .text_preprocessing import text_preprocessor
 
 dotenv.load_dotenv()
 logger = logging.getLogger(__name__)
@@ -37,8 +36,7 @@ class Rag:
         client = self.__get_llm_client__()
         cost = 0.0
         try:
-            clean_text = text_preprocessor.clean_text(text, account_id)
-            logger.warning(f"clean texttttt ----> {clean_text}")
+            clean_text = text
             response = client.embeddings.create(
                 input=clean_text,
                 model=self.embedding_model
@@ -52,7 +50,7 @@ class Rag:
         client = self.__get_llm_client__()
         try:
             response = client.embeddings.create(
-                input=[text_preprocessor.clean_text(x) for x in texts],
+                input=texts,
                 model=self.embedding_model
             )
         except Exception as e:
@@ -60,7 +58,7 @@ class Rag:
             return None
         return [item.embedding for item in response.data]
 
-    def ask(self, system_command, user_question, assistant, last, docs):
+    def ask(self, system_command, user_question, assistant, last):
         client = self.__get_llm_client__()
         messages = [
             {

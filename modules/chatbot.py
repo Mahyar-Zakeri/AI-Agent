@@ -108,8 +108,7 @@ Retrieved Documents (Knowledge Base):
             system_prompt,
             message.question,
             assistant_prompt,
-            last_message_prompt,
-            docs_available
+            last_message_prompt
         )
         # logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
         # logger.warning(f"target docs:\n {target_docs}")
