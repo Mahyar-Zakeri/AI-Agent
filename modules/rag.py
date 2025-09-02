@@ -60,7 +60,7 @@ class Rag:
             return None
         return [item.embedding for item in response.data]
 
-    def ask(self, system_command, user_question, assistant, last):
+    def ask(self, system_command, user_question, assistant, last, docs):
         client = self.__get_llm_client__()
         messages = [
             {

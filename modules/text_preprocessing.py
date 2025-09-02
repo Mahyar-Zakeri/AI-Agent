@@ -49,8 +49,6 @@ class TextPreprocessing:
 
     def autocorrect(self, message, account_id, threshold=80):
         words = self.tokenize_text(message)
-        logger.warning(f"words autocorrected: {words}")
-        logger.warning(f"start to find similar word: {self.document_words[account_id]}")
         corrected_words = []
         for word in words:
             if len(word) < 3 or self.is_valid_words(word):
@@ -86,18 +84,12 @@ class TextPreprocessing:
             return False
 
     def clean_text(self, text, account_id=None):
-        logger.warning(f"Cleaning text for {account_id},\n{text}")
         text = self.normalize(text)
-        logger.warning(f"Cleaning text for {account_id},\n{text}")
         text = self.remove_bad_chars(text)
-        logger.warning(f"Cleaning text for {account_id},\n{text}")
         if account_id is not None:
             text = self.autocorrect(text, account_id)
-            logger.warning(f"Cleaning text for {account_id},\n{text}")
             text = self.normalize(text)
-            logger.warning(f"Cleaning text for {account_id},\n{text}")
             text = self.remove_bad_chars(text)
-            logger.warning(f"Cleaning text for {account_id},\n{text}")
         return text
 
     def normalize(self, text):

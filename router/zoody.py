@@ -193,10 +193,11 @@ def create_new_message(
         raise HTTPException(status_code=404, detail="Account not found!")
     if not acc.enabled:
         raise HTTPException(status_code=403, detail="Account doesn't exist!")
-
+    docs = get_all_documents(db, message.account_id)
     msg = create_message(db, message)
     try:
-        result = chatai.on_message_submitted(db, msg)
+        result = chatai.on_message_submitted(db, msg, docs)
+
     except Exception as e:
         logger.exception(e)
         return Response(status_code=410, content=str(e))
