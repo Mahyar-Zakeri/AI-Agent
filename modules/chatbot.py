@@ -25,7 +25,6 @@ class ChatBot:
         docs_available_raw = ''
         for d in documents:
             docs_available_raw += f'{d.id}-{d.name}\n{d.content}\n'
-        logger.warning(documents)
         business_subscription = message.account.business.subscription
         if business_subscription < 1:
             raise Exception("Subscription Finished!")
@@ -112,9 +111,9 @@ Retrieved Documents (Knowledge Base):
         )
         # logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
         # logger.warning(f"target docs:\n {target_docs}")
-        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
-        logger.warning(f"system:\n {system_prompt}")
-        logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        # logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+        # logger.warning(f"system:\n {system_prompt}")
+        # logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
         logger.warning(f"user:\n {message.question}")
         logger.warning("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
         logger.warning(f"result:\n {completion}")
