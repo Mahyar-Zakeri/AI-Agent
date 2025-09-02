@@ -84,5 +84,4 @@ class Message(Base, BaseModel):
     account = relationship("Account", back_populates="messages")
     message_documents = relationship("MessageDocument", back_populates="message", cascade="all, delete-orphan")
 
-    # convenience: access related documents directly
     related_documents = relationship("Document", secondary="message_documents", viewonly=True)
