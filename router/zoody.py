@@ -126,7 +126,7 @@ def create_new_document(
     if not acc:
         raise HTTPException(status_code=404, detail="Account not found!")
     if not acc.enabled:
-        raise HTTPException(status_code=403, detail="Account is disabled")
+        raise HTTPException(status_code=403, detail="Account doesn't exist!")
 
     doc = create_document(db, document)
     chatai.on_document_added(doc)
@@ -192,7 +192,7 @@ def create_new_message(
     if not acc:
         raise HTTPException(status_code=404, detail="Account not found!")
     if not acc.enabled:
-        raise HTTPException(status_code=403, detail="Account is disabled")
+        raise HTTPException(status_code=403, detail="Account doesn't exist!")
 
     msg = create_message(db, message)
     try:
